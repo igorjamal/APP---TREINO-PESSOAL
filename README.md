@@ -1,0 +1,32 @@
+# Meu plano de treino
+
+App estático (HTML, CSS e JS puros, sem build). Abra `index.html` com um servidor local: `npx serve .`
+
+- `data.js`: exercícios (`E`), treinos (`W`), agenda e lista de evitar. Mude o plano aqui.
+- `store.js`: persistência. No claude.ai usa `claude.use('db')`; fora dele, `localStorage`. Para virar app próprio, troque só este arquivo.
+- `alerta.js`: aviso de fim do descanso.
+- `sw.js`, `manifest.webmanifest`, `icons/`: instalação e uso offline.
+- `app.js`: regras (faixas, sugestão de carga, semana do programa), telas e eventos.
+- `app.css`: tokens de cor em `:root`, claro e escuro.
+- `img/`: `<id>-1.webp` (início) e `<id>-2.webp` (fim). Fotos do Free Exercise DB (Unlicense), tonalizadas.
+
+## Documento do dia (`day-AAAA-MM-DD`)
+`{d, w:{key, curto, ini, fim, done, bike, dor, alerta, nota, ex:{slot:{id, sets:[{kg, r, ok}]}}}, s:{in, out}, h:{hábito:true, pausas:n}, passos, peso, dorAc}`
+
+## Instalar no celular
+A instalação e o offline exigem HTTPS (ou `localhost` no computador). Publique a pasta em uma hospedagem estática (GitHub Pages, Netlify, Cloudflare Pages) e abra o endereço no celular.
+- iPhone: Safari → Compartilhar → Adicionar à Tela de Início.
+- Android: Chrome → menu → Instalar app.
+
+**Ao mudar qualquer arquivo** (inclusive `data.js`), suba `VERSAO` em `sw.js`. O app novo entra na segunda abertura.
+
+## Aviso de fim do descanso
+Cada descanso toca um áudio quase mudo com três bipes no fim, porque áudio continua com a tela bloqueada e cronômetro não. Se a permissão for dada, aparece também uma notificação (quando o sistema mantém o app ativo).
+- Pode pausar música de outro app. Dá para desligar em Plano → Ajustes; aí o aviso só funciona com a tela ligada.
+- Se o sistema encerrar o app, não há aviso. Para garantia total seria preciso Web Push, com um servidor.
+
+## Seus registros
+Ficam no `localStorage` do aparelho, no mesmo formato. Não há sincronização, e registros feitos no claude.ai não vêm junto.
+
+## Próximos passos sugeridos
+1. Passos e sono vindos do celular. 2. Vídeos curtos no lugar dos pares de fotos.

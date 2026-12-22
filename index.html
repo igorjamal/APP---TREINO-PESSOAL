@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f7efe4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17100d" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Meu plano de treino</title>
+<meta name="claude:search" content="App pessoal de treino upper/lower em português, com quatro treinos por semana, fotos de cada exercício, trocas seguras e boas práticas. A pessoa marca séries, registra carga e repetições, usa cronômetro de descanso, acompanha sono, alimentação e passos e vê o progresso da semana. Visual creme e café, minimalista, com navegação em pílula. Também: diário de treino, ficha de academia, workout tracker, habit tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<div id="aviso" role="status" hidden></div>
+<main>
+ <section id="v-hoje" class="view"></section>
+ <section id="v-rotina" class="view" hidden></section>
+ <section id="v-progresso" class="view" hidden></section>
+ <section id="v-plano" class="view" hidden></section>
+</main>
+<div class="timer" hidden></div>
+<nav aria-label="Principal">
+ <a href="#hoje"><svg viewBox="0 0 24 24"><path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/></svg>Treino</a>
+ <a href="#rotina"><svg viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>Rotina</a>
+ <a href="#progresso"><svg viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Progresso</a>
+ <a href="#plano"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 9.5h7M8.5 12.5h7M8.5 15.5h4"/></svg>Plano</a>
+</nav>
+<dialog id="ficha" aria-label="Exercício"><div id="ficha-in"></div><div class="timer" hidden></div></dialog>
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script src="alerta.js"></script>
+<script src="app.js"></script>
+</body></html>
