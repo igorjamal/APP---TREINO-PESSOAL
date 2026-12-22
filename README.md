@@ -21,7 +21,7 @@ A instalação e o offline exigem HTTPS (ou `localhost` no computador). Publique
 - iPhone: Safari → Compartilhar → Adicionar à Tela de Início.
 - Android: Chrome → menu → Instalar app.
 
-**Ao mudar qualquer arquivo** (inclusive `data.js`), suba `VERSAO` em `sw.js`. O app novo entra na segunda abertura.
+**Ao mudar qualquer arquivo** (inclusive `data.js`), suba `VERSAO` em `sw.js`. A versão nova se instala em segundo plano e o app mostra “Nova versão disponível”; sem tocar no aviso, ela entra na próxima abertura. As fotos ficam no cache `FOTOS` e não são baixadas de novo: ao trocar uma foto mantendo o nome, suba também `FOTOS`.
 
 ## Aviso de fim do descanso
 Cada descanso toca um áudio quase mudo com três bipes no fim, porque áudio continua com a tela bloqueada e cronômetro não. Se a permissão for dada, aparece também uma notificação (quando o sistema mantém o app ativo).

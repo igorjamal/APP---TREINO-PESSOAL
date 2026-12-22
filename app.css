@@ -43,6 +43,7 @@ nav a{position:relative;transition:color var(--medio) var(--troca),scale var(--r
 #ficha::backdrop{opacity:0;transition:opacity .2s var(--sai),overlay .2s allow-discrete,display .2s allow-discrete}#ficha[open]::backdrop{opacity:1;transition-duration:var(--longo)}
 @starting-style{#ficha[open]{opacity:0}#ficha[open] #ficha-in{translate:0 16px}#ficha[open]::backdrop{opacity:0}}
 @media(min-width:760px){#ficha-in{translate:12px 0}@starting-style{#ficha[open] #ficha-in{translate:16px 0}}}
+.nova{background:var(--fill);color:var(--onfill);padding-left:20px}.nova span{margin-right:auto;font-weight:500}.nova button{background:color-mix(in srgb,currentColor 14%,transparent);padding:0 16px}
 .timer{overflow:hidden}.resta{position:absolute;inset:auto 0 0;height:3px;background:#14141466;transform-origin:left}
 .track i{transform-origin:left}.bars i{transform-origin:bottom}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}

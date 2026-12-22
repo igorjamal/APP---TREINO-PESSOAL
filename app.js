@@ -15,7 +15,7 @@ const meu = id => id.startsWith('meu_');
 const EVITAR = /stiff|terra|romano|curvada|good ?morning|agachamento livre|t-?bar livre/i;
 const registrar = () => { for (const [id, x] of Object.entries(Store.cfg.meus || {})) E[id] = {n: esc(x.n), g: x.g, c: [], ...(EVITAR.test(x.n) && {b: 'Parece um exercício da sua lista a evitar. Confirme com seu médico ou fisioterapeuta antes de fazer.'})}; };
 const pic = (id, i=1) => meu(id) ? SEMFOTO : `img/${E[id]?.p || id}-${i}.webp`;
-let cur = today(), tab = 'hoje', ficha = null, libG = 'Todos', chartEx = '', editar = null, busca = '', gPick = 'Todos', resetAt = 0, restTot = 0, tick = null;
+let cur = today(), tab = 'hoje', ficha = null, libG = 'Todos', chartEx = '', editar = null, nova = false, versao = '', reg = null, olhou = 0, busca = '', gPick = 'Todos', resetAt = 0, restTot = 0, tick = null;
 
 /* ---------- movimento ---------- */
 const ENTRA = 'cubic-bezier(.2,.7,.2,1)', SAI = 'cubic-bezier(.4,0,1,1)', calmo = matchMedia('(prefers-reduced-motion:reduce)');
@@ -200,12 +200,12 @@ function rest(sec) { resetAt = Date.now() + sec*1000; restTot = sec*1000; Alerta
 function barra() { const left = Math.max(0, resetAt - Date.now()); restTot = Math.max(restTot, left); $$('.resta').forEach(e => { e.getAnimations().forEach(a => a.cancel()); if (!calmo.matches && left) e.animate([{transform: `scaleX(${left/restTot})`}, {transform: 'scaleX(0)'}], {duration: left, fill: 'forwards'}); }); }
 function tRest(build) {
   const left = Math.ceil((resetAt - Date.now())/1000);
-  if (build === true) $$('.timer').forEach(t => { mostrar(t); t.innerHTML = '<i class="resta"></i><b></b><button data-a="maisr" data-v="-15">−15</button><button data-a="maisr" data-v="15">+15</button><button data-a="pular">Pular</button>'; });
+  if (build === true) $$('.timer:not(.nova)').forEach(t => { mostrar(t); t.innerHTML = '<i class="resta"></i><b></b><button data-a="maisr" data-v="-15">−15</button><button data-a="maisr" data-v="15">+15</button><button data-a="pular">Pular</button>'; });
   if (left <= 0) { hideRest(); Alerta.terminar(); return; }
   $$('.timer b').forEach(b => b.textContent = `${Math.floor(left/60)}:${pad(left%60)}`);
 }
-const hideRest = () => { clearInterval(tick); $$('.timer').forEach(esconder); };
-const stopRest = () => { hideRest(); Alerta.cancelar(); };
+const hideRest = () => { clearInterval(tick); $$('.timer:not(.nova)').forEach(esconder); };
+const stopRest = () => { resetAt = 0; hideRest(); Alerta.cancelar(); };
 const addRest = s => { resetAt += s*1000; const left = (resetAt - Date.now())/1000; Alerta.marcar(left); barra(); tRest(); };
 
 /* ---------- tela Rotina ---------- */
@@ -320,7 +320,7 @@ function vPerfil() {
   <div class="card"><h3>Metas</h3><div class="rows" style="padding:0;margin-top:8px">${CAMPOS.metas.map(campo).join('')}<div class="campo"><label for="c-inicio">Início do plano<small>define a semana e a fase</small></label><input id="c-inicio" data-c="cfg" data-n="inicio" type="date" aria-describedby="m-inicio" value="${esc(c.inicio)}"><output id="m-inicio"></output></div></div></div>
   <div class="card all"><h3>Preferências</h3><p style="margin-top:16px" id="r-tema">Aparência</p><div class="seg" role="group" aria-labelledby="r-tema">${[['','Auto'],['light','Clara'],['dark','Escura']].map(([v,n]) => `<button id="tema-${v}" data-a="tema" data-v="${v}" aria-pressed="${v===t}">${n}</button>`).join('')}</div>
    <button class="chk" id="aviso-descanso" data-a="aviso" role="checkbox" aria-checked="${Alerta.ligado}"><span>Avisar o fim do descanso com a tela bloqueada<small>Se você ouve música no treino, o aviso pode pausá-la</small></span><span class="tick" aria-checked="${Alerta.ligado}">${I.ok}</span></button></div>
-  <div class="card all" id="copia">${vCopia()}</div></div>`;
+  <div class="card all" id="copia">${vCopia()}</div></div><p class="foot" id="versao">${versao ? `Versão ${versao}` : ''}</p>`;
 }
 let copia = null, recado = null; // cópia lida à espera do sim; última mensagem do cartão
 const nDias = n => n === 1 ? '1 dia registrado' : `${n} dias registrados`;
@@ -379,6 +379,7 @@ const A = {
   async enviar() { try { await Copia.enviar(); pintarCopia('Cópia enviada.'); } catch (e) { if (e.name !== 'AbortError') pintarCopia('Não foi possível enviar. Use “Baixar arquivo”.', true); } },
   escolher() { $('#arq').click(); }, desistir() { copia = null; pintarCopia(); },
   restaurar() { const n = Object.keys(copia.days).length, ok = Store.juntar(copia.days, copia.cfg); copia = null; recado = ok ? {t: `Pronto: ${nDias(n)} de volta.`} : {t: 'A cópia não coube na memória do aparelho. Libere espaço e tente de novo.', erro: true}; render(); $('#b-escolher').focus({preventScroll:true}); $('#copia').scrollIntoView({block:'nearest'}); },
+  atualizar() { location.reload(); },
   depois() { wk(w => { if (w.depois) delete w.depois; else w.depois = true; }); if (tarde(cur)) stopRest(); render(); },
   curto() { wk(w => w.curto = !w.curto); render(); }, bike() { wk(w => w.bike = !w.bike); render(); }, alerta() { wk(w => w.alerta = !w.alerta); render(); },
   dor(v) { wk(w => { if (w.dor === +v) delete w.dor; else w.dor = +v; }); render(); }, dorac(v) { day(x => { if (x.dorAc === +v) delete x.dorAc; else x.dorAc = +v; }); render(); },
@@ -403,7 +404,7 @@ const A = {
   verw(v) { const d = week(today()).find(d => wkey(d) === v); if (d) cur = d; location.hash = 'hoje'; },
   async copiar(_, b) { const r = resumo(), n = (x, u, k) => x === null ? 'sem registro' : num(x,k)+u, P = pesos().pop(); const t = `Check-in ${fmt(r.D[0],{day:'numeric',month:'numeric'})} a ${fmt(r.D[6],{day:'numeric',month:'numeric'})}\nTreinos: ${r.tr} de 4\nSono médio: ${n(r.sono,' h')}\nDor lombar média: ${n(r.dor,' de 10')}\nPassos por dia: ${n(r.passos,'',0)}\nPeso: ${P?num(P[1])+' kg':'sem registro'}\nHábitos: ${r.hab} de 49\n` + r.D.filter(d => Store.day(d).w?.nota).map(d => `${fmt(d,{weekday:'short'})}: ${Store.day(d).w.nota}`).join('\n'); try { await navigator.clipboard.writeText(t); b.textContent = 'Copiado'; } catch { b.textContent = 'Não foi possível copiar'; } }
 };
-const FREE = ['ampliar','dia','sem','abrir','info','fechar','irfim','ir','descanso','maisr','pular','grupo','verw','copiar','aviso','carr','tema','pesar','escolher','desistir','gpick','voltarf','editar'];
+const FREE = ['ampliar','dia','sem','abrir','info','fechar','irfim','ir','descanso','maisr','pular','grupo','verw','copiar','aviso','carr','tema','pesar','escolher','desistir','gpick','voltarf','editar','atualizar'];
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (!Store.ready && !FREE.includes(b.dataset.a)) return status('Carregando seus registros…'); A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('input', e => { if (e.target.id === 'busca') { busca = e.target.value; vLista(); return; } const k = e.target.dataset.i, x = e.target.value.trim(); if (!k) return;
   if (k === 'kg' || k === 'r') { slotEdit(ficha.slot, v => v.sets[+e.target.dataset.n][k] = x); if (k === 'kg') { const n = $('#kg' + (+e.target.dataset.n+1)); if (n) n.placeholder = x; } }
@@ -423,7 +424,20 @@ document.addEventListener('scroll', e => { if (e.target.classList?.contains('car
 const rz = new ResizeObserver(() => { draw(); if (tab === 'plano') $$('.carr').forEach(setas); }); rz.observe($('main'));
 document.addEventListener('touchstart', () => {}, {passive: true}); // no iPhone, :active só responde ao toque com isto
 pintarBarra(); addEventListener('hashchange', route); route();
-navigator.serviceWorker?.register('sw.js').catch(() => {});
+/* ---------- versão do app ---------- */
+// A versão nova se instala sozinha e vale na próxima abertura; o aviso permite trocar já. Nunca aparece no meio de um treino.
+const SW = navigator.serviceWorker;
+const treinando = () => { const w = Store.day(today()).w; return resetAt > Date.now() || !!(w?.ini && !w.fim && !w.done && !w.depois && Date.now() - w.ini < 144e5); };
+function avisarNova() { const el = $('#nova'); if (!nova || treinando()) return el.hidden || esconder(el); if (!el.hidden) return;
+  el.innerHTML = '<span>Nova versão disponível</span><button data-a="atualizar">Atualizar</button>'; mostrar(el); }
+if (SW) {
+  const antes = SW.controller; // na primeira visita ainda não há versão anterior
+  if (antes) { const m = new MessageChannel(); m.port1.onmessage = e => { versao = String(e.data); const v = $('#versao'); if (v) v.textContent = `Versão ${versao}`; }; antes.postMessage('versao', [m.port2]); }
+  SW.addEventListener('controllerchange', () => { if (antes) { nova = true; avisarNova(); } });
+  SW.register('sw.js', {updateViaCache: 'none'}).then(r => { reg = r; olhou = Date.now(); }).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.hidden || !reg || Date.now() - olhou < 6e4) return; olhou = Date.now(); reg.update().catch(() => {}); });
+  setInterval(avisarNova, 5000);
+}
 navigator.storage?.persist?.().catch(() => {});
 let wait = false;
 Store.start(() => { if (typing()) wait = true; else render(); }, status);
