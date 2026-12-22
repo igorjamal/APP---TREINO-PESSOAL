@@ -6,9 +6,43 @@ const dt = s => { const [y,m,d] = s.split('-'); return new Date(y, m-1, d, 12); 
 const fmt = (s, o) => dt(s).toLocaleDateString('pt-BR', o), num = (n, k=1) => Number(n).toLocaleString('pt-BR', {maximumFractionDigits:k});
 const val = s => { const n = parseFloat(String(s ?? '').replace(',', '.')); return isFinite(n) ? n : null; };
 const today = () => iso(new Date()), cap = s => s[0].toUpperCase() + s.slice(1);
-const I = {ok:'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>', x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>', l:'<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>', r:'<svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>'};
+const I = {ok:'<svg viewBox="0 0 24 24"><path pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"/></svg>', x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>', l:'<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>', r:'<svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>'};
+const avatar = () => { const n = (Store.cfg.nome || '').trim(); return n ? esc([...n][0].toUpperCase()) : '<svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0"/></svg>'; };
+const irPerfil = () => `<a class="ava" href="#perfil" aria-label="Abrir meu perfil">${avatar()}</a>`;
 const pic = (id, i=1) => `img/${E[id]?.p || id}-${i}.webp`;
-let cur = today(), tab = 'hoje', ficha = null, libG = 'Todos', chartEx = '', resetAt = 0, tick = null;
+let cur = today(), tab = 'hoje', ficha = null, libG = 'Todos', chartEx = '', resetAt = 0, restTot = 0, tick = null;
+
+/* ---------- movimento ---------- */
+const ENTRA = 'cubic-bezier(.2,.7,.2,1)', SAI = 'cubic-bezier(.4,0,1,1)', calmo = matchMedia('(prefers-reduced-motion:reduce)');
+const mover = (el, de, ms = 240, o = {}) => el && !calmo.matches && !document.hidden ? el.animate([de, {}], {duration: ms, easing: ENTRA, fill: 'backwards', ...o}) : null;
+const desenhar = (p, de = 0, ms = 240) => mover(p, {strokeDasharray: '1 1', strokeDashoffset: 1 - de}, ms)?.effect.setKeyframes([{strokeDasharray: '1 1', strokeDashoffset: 1 - de}, {strokeDasharray: '1 1', strokeDashoffset: 0}]);
+const surgir = (els, eixo = '0 8px', ms = 380, passo = 40) => els.filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; }).slice(0, 8).forEach((e, i) => mover(e, {opacity: 0, translate: eixo}, ms, {delay: i*passo}));
+const blocos = v => [...v.children].flatMap(e => e.matches('.duo,.cols') ? [...e.children] : [e]);
+// Entrada de tela: só quando a tela muda, nunca ao redesenhar.
+function entrar() {
+  const v = $('#v-' + tab); surgir(blocos(v));
+  v.querySelectorAll('.track i').forEach(e => mover(e, {transform: 'scaleX(0)'}, 500, {delay: 120}));
+  v.querySelectorAll('.bars i').forEach((e, i) => mover(e, {transform: 'scaleY(0)'}, 400, {delay: 120 + i*30}));
+  v.querySelectorAll('svg path.linha').forEach(p => desenhar(p, 0, 600));
+}
+// As telas são redesenhadas por inteiro: guarda o estado antes e anima só o que mudou depois.
+const ligado = e => e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-checked') === 'true' || e.classList.contains('on') || e.classList.contains('ok');
+const foto = v => ({ on: ['.tick', '.dots i', '.nums button', '.week button'].map(q => [q, [...v.querySelectorAll(q)].map(ligado)]), w: [...v.querySelectorAll('.track i')].map(e => parseFloat(e.style.width)), f: +v.querySelector('.feito')?.dataset.f || 0, n: v.querySelector('.arc b')?.textContent, warn: v.querySelectorAll('.warn').length });
+function comparar(v, a) {
+  for (const [q, antes] of a.on) { const els = [...v.querySelectorAll(q)]; if (els.length !== antes.length) continue;
+    els.forEach((e, i) => { const on = ligado(e); if (on === antes[i]) return; if (!on) return mover(e, {opacity: .5}, 160);
+      if (q === '.dots i') return mover(e, {transform: 'scaleX(.3)', opacity: .4}, 240); const x = q === '.week button' ? e.querySelector('i') : e; mover(x, {scale: .94}, 200); if (q !== '.nums button') desenhar(x.querySelector('path')); }); }
+  const t = [...v.querySelectorAll('.track i')]; if (t.length === a.w.length) t.forEach((e, i) => { const w = parseFloat(e.style.width); if (w > 0 && w !== a.w[i]) mover(e, {transform: `scaleX(${a.w[i]/w})`}, 400); });
+  const p = v.querySelector('.feito'), f = +p?.dataset.f; if (f > a.f) desenhar(p, a.f/f, 450);
+  const b = v.querySelector('.arc b'); if (b && a.n !== undefined && b.textContent !== a.n) mover(b, {opacity: 0, translate: '0 6px'}, 200);
+  const av = v.querySelectorAll('.warn'); if (av.length > a.warn) mover(av[av.length-1], {opacity: 0, translate: '0 -4px'}, 240);
+}
+const mostrar = el => { const novo = el.hidden || el.dataset.sai; delete el.dataset.sai; el.getAnimations().forEach(a => a.cancel()); el.hidden = false; if (novo) mover(el, {opacity: 0, translate: '0 12px'}, 280); };
+function esconder(el) {
+  if (el.hidden || el.dataset.sai) return;
+  if (calmo.matches || document.hidden || !el.getClientRects().length) { el.hidden = true; return; }
+  el.dataset.sai = 1; el.animate([{}, {opacity: 0, translate: '0 8px'}], {duration: 180, easing: SAI, fill: 'forwards'}).onfinish = e => { if (el.dataset.sai) { el.hidden = true; delete el.dataset.sai; } e.target.cancel(); };
+}
 
 /* ---------- regras do plano ---------- */
 const week = d => { const w = (dt(d).getDay()+6)%7; return Array.from({length:7}, (_, i) => add(d, i-w)); };
@@ -51,10 +85,10 @@ function mark(sid, i, on) {
 
 /* ---------- tela Treino ---------- */
 const weekStrip = () => `<div class="card week">${week(cur).map(d => { const k = wkey(d), ok = k && isDone(d); return `<button data-a="dia" data-v="${d}" aria-pressed="${d===cur}" class="${ok?'ok':k?'tr':''}" aria-label="${fmt(d,{weekday:'long',day:'numeric',month:'long'})}${k?', '+W[k].n:', descanso'}${ok?', feito':''}">${fmt(d,{weekday:'narrow'})}<i>${ok?I.ok:dt(d).getDate()}</i></button>`; }).join('')}</div>`;
-const head = t => `<header class="top"><div><small>${cur===today()?'Hoje, ':''}${fmt(cur,{weekday:'long',day:'numeric',month:'long'})}</small><h1>${t}</h1></div>${cur!==today()?'<button class="chip" data-a="dia" data-v="hoje">Hoje</button>':''}</header>`;
+const head = t => `<header class="top"><div><small>${cur===today()?'Hoje, ':''}${fmt(cur,{weekday:'long',day:'numeric',month:'long'})}</small><h1>${t}</h1></div><div class="lado">${cur!==today()?'<button class="chip" data-a="dia" data-v="hoje">Hoje</button>':''}${irPerfil()}</div></header>`;
 function arc(a, b) {
   const R = 84, seg = (f, t) => { const p = x => { const r = (135 + 270*x)*Math.PI/180; return `${(100+R*Math.cos(r)).toFixed(1)} ${(100+R*Math.sin(r)).toFixed(1)}`; }; return `M${p(f)}A${R} ${R} 0 ${(t-f)*270>180?1:0} 1 ${p(t)}`; };
-  return `<div class="arc"><svg viewBox="0 0 200 178" stroke-width="9"><path d="${seg(0,1)}" stroke="#fff8ec" stroke-opacity=".28"/>${a?`<path d="${seg(0,a/b)}" stroke="#fff8ec"/>`:''}</svg><div><b>${b-a}</b><span>${b-a===1?'série restante':'séries restantes'}</span></div></div>`;
+  return `<div class="arc"><svg viewBox="0 0 200 178" stroke-width="9"><path d="${seg(0,1)}" stroke="#fff8ec" stroke-opacity=".28"/>${a?`<path class="feito" pathLength="1" data-f="${a/b}" d="${seg(0,a/b)}" stroke="#fffdf8"/>`:''}</svg><div><b>${b-a}</b><span>${b-a===1?'série restante':'séries restantes'}</span></div></div>`;
 }
 const clock = w => { if (!w?.ini) return ''; const t = Math.max(0, Math.floor(((w.fim || Date.now()) - w.ini)/1000)); return t > 14400 && !w.fim ? '' : `${Math.floor(t/60)}:${pad(t%60)}`; };
 function vHoje() {
@@ -82,8 +116,10 @@ const nums = (a, v) => Array.from({length:11}, (_, i) => `<button data-a="${a}" 
 /* ---------- ficha do exercício ---------- */
 function vSets() {
   const s = slots(cur).find(x => x[0] === ficha.slot), id = exOf(s,cur), liv = s[5].livre;
+  const antes = foto($('#sets'));
   $('#sets').innerHTML = setsOf(s,cur).map((x, i) => { const p = i ? {...allPrev(s,id,cur,i), ...(setsOf(s,cur)[i-1].kg?{kg:setsOf(s,cur)[i-1].kg}:{})} : allPrev(s,id,cur,i); const u = s[5].un?.[0] === 's' ? 's' : 'reps';
     return `<div class="set ${liv?'liv':''}"><span>Série ${i+1}</span>${liv?'':`<label><input id="kg${i}" data-i="kg" data-n="${i}" inputmode="decimal" autocomplete="off" aria-label="Carga da série ${i+1} em kg" value="${esc(x.kg)}" placeholder="${esc(p.kg)}"><span>kg</span></label>`}<label><input id="r${i}" data-i="r" data-n="${i}" inputmode="numeric" autocomplete="off" aria-label="Repetições da série ${i+1}" value="${esc(x.r)}" placeholder="${esc(p.r)}"><span>${u}</span></label><button class="tick" id="s${i}" data-a="serie" data-v="${i}" aria-pressed="${!!x.ok}" aria-label="Série ${i+1} feita">${I.ok}</button></div>`; }).join('');
+  comparar($('#sets'), antes);
 }
 function vFicha() {
   const S = slots(cur), ix = S.findIndex(x => x[0] === ficha.slot), s = S[ix], id = s ? exOf(s,cur) : ficha.id, x = E[id];
@@ -96,19 +132,21 @@ function vFicha() {
   ${s?`<button class="btn pri wide" style="margin-top:24px" data-a="${ix<S.length-1?'ir':'irfim'}" data-v="1">${ix<S.length-1?'Próximo: '+E[exOf(S[ix+1],cur)].n:'Fechar treino'}</button>`:''}`;
   if (s) vSets();
 }
-const openF = o => { ficha = o; vFicha(); const d = $('#ficha'); if (!d.open) d.showModal(); d.scrollTop = 0; };
+const openF = (o, lado = 0) => { ficha = o; vFicha(); const d = $('#ficha'); if (!d.open) d.showModal(); d.scrollTop = 0; if (lado) surgir([...$('#ficha-in').children].slice(1), `${lado*12}px 0`, 260, 30); };
 
 /* ---------- descanso ---------- */
-function rest(sec) { resetAt = Date.now() + sec*1000; Alerta.marcar(sec); clearInterval(tick); tick = setInterval(tRest, 250); tRest(true); }
+function rest(sec) { resetAt = Date.now() + sec*1000; restTot = sec*1000; Alerta.marcar(sec); clearInterval(tick); tick = setInterval(tRest, 250); tRest(true); barra(); }
+// Linha que esvazia junto com o tempo de descanso.
+function barra() { const left = Math.max(0, resetAt - Date.now()); restTot = Math.max(restTot, left); $$('.resta').forEach(e => { e.getAnimations().forEach(a => a.cancel()); if (!calmo.matches && left) e.animate([{transform: `scaleX(${left/restTot})`}, {transform: 'scaleX(0)'}], {duration: left, fill: 'forwards'}); }); }
 function tRest(build) {
   const left = Math.ceil((resetAt - Date.now())/1000);
-  if (build === true) $$('.timer').forEach(t => { t.hidden = false; t.innerHTML = '<b></b><button data-a="maisr" data-v="-15">−15</button><button data-a="maisr" data-v="15">+15</button><button data-a="pular">Pular</button>'; });
+  if (build === true) $$('.timer').forEach(t => { mostrar(t); t.innerHTML = '<i class="resta"></i><b></b><button data-a="maisr" data-v="-15">−15</button><button data-a="maisr" data-v="15">+15</button><button data-a="pular">Pular</button>'; });
   if (left <= 0) { hideRest(); Alerta.terminar(); return; }
   $$('.timer b').forEach(b => b.textContent = `${Math.floor(left/60)}:${pad(left%60)}`);
 }
-const hideRest = () => { clearInterval(tick); $$('.timer').forEach(t => t.hidden = true); };
+const hideRest = () => { clearInterval(tick); $$('.timer').forEach(esconder); };
 const stopRest = () => { hideRest(); Alerta.cancelar(); };
-const addRest = s => { resetAt += s*1000; const left = (resetAt - Date.now())/1000; Alerta.marcar(left); tRest(); };
+const addRest = s => { resetAt += s*1000; const left = (resetAt - Date.now())/1000; Alerta.marcar(left); barra(); tRest(); };
 
 /* ---------- tela Rotina ---------- */
 const H = {sono:[['cafe','Último café até as 14h'],['tela','Sem trabalho nem tela nos últimos 30 min','antes de dormir'],['volta','Não voltei para a cama depois de levantar']],
@@ -136,7 +174,7 @@ function line(id, pts, u) {
   const el = $(id); if (!el) return; const w = el.clientWidth || 300, h = 170, ys = pts.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), sp = hi-lo || 1;
   const X = i => pts.length < 2 ? w/2 : 28 + i*(w-56)/(pts.length-1), Y = v => 34 + (1-(v-lo)/sp)*(h-76);
   el.setAttribute('viewBox', `0 0 ${w} ${h}`); const t = (x,y,s) => `<text x="${x}" y="${y}" text-anchor="middle" fill="currentColor" stroke="none" font-size="13">${s}</text>`;
-  el.innerHTML = `<path d="M${pts.map((p,i) => X(i)+' '+Y(p[1])).join('L')}" stroke="var(--acc)" stroke-width="2.5"/>` + pts.map((p,i) => `<circle cx="${X(i)}" cy="${Y(p[1])}" r="4" fill="var(--acc)" stroke="none"/>` + (i===0||i===pts.length-1 ? t(X(i),Y(p[1])-12,num(p[1])+(u||'')) + t(X(i),h-8,fmt(p[0],{day:'numeric',month:'numeric'})) : '')).join('');
+  el.innerHTML = `<path class="linha" pathLength="1" d="M${pts.map((p,i) => X(i)+' '+Y(p[1])).join('L')}" stroke="var(--acc)" stroke-width="2.5"/>` + pts.map((p,i) => `<circle cx="${X(i)}" cy="${Y(p[1])}" r="4" fill="var(--acc)" stroke="none"/>` + (i===0||i===pts.length-1 ? t(X(i),Y(p[1])-12,num(p[1])+(u||'')) + t(X(i),h-8,fmt(p[0],{day:'numeric',month:'numeric'})) : '')).join('');
 }
 function vProg() {
   const r = resumo(), c = Store.cfg, P = pesos(), at = P.length ? P[P.length-1] : null, metas = c.pesoIni && c.pesoMeta, pr = at && metas && c.pesoMeta !== c.pesoIni ? Math.max(0, Math.min(1, (at[1]-c.pesoIni)/(c.pesoMeta-c.pesoIni))) : 0;
@@ -144,7 +182,8 @@ function vProg() {
   if (!feitos.includes(chartEx)) chartEx = feitos[0] || '';
   const g = {}; r.D.forEach(d => slots(d).forEach(s => { const n = nOk(s,d); if (n) { const m = E[exOf(s,d)].g; g[m] = (g[m]||0) + n; } })); const G = Object.entries(g).sort((a,b) => b[1]-a[1]), mx = G[0]?.[1] || 1;
   const dorD = r.D.map(d => Store.day(d).w?.dor ?? Store.day(d).dorAc);
-  $('#v-progresso').innerHTML = `<header class="top"><div><small>${fmt(r.D[0],{day:'numeric',month:'short'})} a ${fmt(r.D[6],{day:'numeric',month:'short'})}</small><h1>Progresso</h1></div><div style="display:flex;gap:8px"><button class="ib" data-a="sem" data-v="-7" aria-label="Semana anterior">${I.l}</button><button class="ib" data-a="sem" data-v="7" aria-label="Próxima semana">${I.r}</button></div></header>
+  $('#v-progresso').innerHTML = `<header class="top"><div><small>Resumo da semana</small><h1>Progresso</h1></div>${irPerfil()}</header>
+  <div class="periodo"><h3>${fmt(r.D[0],{day:'numeric',month:'short'})} a ${fmt(r.D[6],{day:'numeric',month:'short'})}</h3><div class="setas"><button class="ib" data-a="sem" data-v="-7" aria-label="Semana anterior">${I.l}</button><button class="ib" data-a="sem" data-v="7" aria-label="Próxima semana">${I.r}</button></div></div>
   <div class="cols"><div class="card all"><div class="kpi">${[['Treinos',r.tr,'de 4'],['Sono médio',r.sono===null?'—':num(r.sono),'h'],['Dor lombar',r.dor===null?'—':num(r.dor),'de 10'],['Passos por dia',r.passos===null?'—':num(r.passos,0),''],['Hábitos',r.hab,'de 49']].map(k => `<div><small>${k[0]}</small><div class="big">${k[1]} <small class="mut">${k[2]}</small></div></div>`).join('')}</div><button class="btn wide" style="margin-top:20px" data-a="copiar">Copiar check-in da semana</button></div>
   <div class="card"><h3>Peso</h3>${at?`<p class="big" style="margin-top:12px">${num(at[1])} <small>kg</small></p><small>Atualizado em ${fmt(at[0],{day:'numeric',month:'long'})}</small>${metas?`<div class="track"><i style="width:${pr*100}%"></i></div><div class="two"><small>Início ${num(c.pesoIni)} kg</small><small style="text-align:right">Meta ${num(c.pesoMeta)} kg</small></div>`:''}${P.length>1?'<svg id="g-peso" width="100%" height="170" role="img" aria-label="Evolução do peso"></svg>':''}`:'<p class="empty">Registre o peso na aba Rotina para ver a evolução.</p>'}</div>
   <div class="card"><h3>Carga por exercício</h3>${chartEx?`<select id="qual" data-c="chart" aria-label="Exercício" style="margin-top:12px">${feitos.map(i => `<option value="${i}" ${i===chartEx?'selected':''}>${E[i].n}</option>`).join('')}</select><svg id="g-carga" width="100%" height="170" role="img" aria-label="Maior carga por treino"></svg><small>Maior carga de cada treino</small>`:'<p class="empty">Marque uma série com a carga usada. O gráfico aparece a partir daí.</p>'}</div>
@@ -155,57 +194,125 @@ function vProg() {
 const draw = () => { if (tab !== 'progresso') return; const P = pesos(); if (P.length > 1) line('#g-peso', P.slice(-12), ' kg'); if (chartEx) line('#g-carga', hist(chartEx).map(h => [h.d, Math.max(...h.s.map(s => val(s.kg) ?? 0))]).filter(x => x[1]).slice(-12), ' kg'); };
 
 /* ---------- tela Plano ---------- */
-const box = (t, l) => `<div class="card"><h3>${t}</h3><ul style="margin-top:10px">${l.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+// Cada dica: [categoria, destaque, título, texto]
+const DICAS = [
+  ['Carga e repetições', 'Quanto fazer em cada exercício', [
+    ['Volume', '2 séries', 'Duas séries por exercício', 'A elevação pélvica é a exceção e tem 3.'],
+    ['Upper', '5 a 9 reps', 'Menos repetições em cima', 'Remada e upper back ficam entre 8 e 12.'],
+    ['Lower', '8 a 12 reps', 'Seis semanas para acostumar', 'Depois, 6 a 10 repetições nos exercícios principais.'],
+    ['Progressão', 'Topo da faixa', 'Hora de subir a carga', 'Fechou todas as séries no topo com técnica limpa? Suba a menor carga disponível.']]],
+  ['Esforço e descanso', 'Até onde ir e quanto esperar', [
+    ['Upper', '1 a 2 antes', 'Pare perto da falha', 'Termine quando ainda der para fazer 1 ou 2 repetições.'],
+    ['Lower', '2 a 3 antes', 'Guarde mais fôlego', 'Nas pernas, pare 2 a 3 repetições antes da falha.'],
+    ['Aquecimento', '1 série leve', 'Aqueça antes dos principais', 'Faça uma série leve antes de cada exercício principal. Ela não conta.'],
+    ['Pausa', '1 a 2 min', 'Descanse conforme o exercício', 'Cerca de 2 min nos grandes e de 1 a 1,5 min nos menores.']]],
+  ['Quando aumentar o volume', 'Sem pressa para fazer mais', [
+    ['Prazo', '3 a 4 semanas', 'Espere antes de mudar', 'Dê esse tempo ao plano atual antes de aumentar.'],
+    ['Sinal', '3 séries', 'Só com boa recuperação', 'Suba para 3 séries se estiver recuperando bem e a carga tiver parado de subir.'],
+    ['Ordem', 'Costas', 'Comece pelas puxadas', 'Aumente primeiro as puxadas e as remadas.']]],
+  ['Semana de prazo apertado', 'O mínimo que mantém o ritmo', [
+    ['Treinos', '2 na semana', 'Dois valem mais que nenhum', 'Faça um upper e um lower.'],
+    ['Tempo', 'Versão curta', 'Encurte o treino', 'Use o botão “Versão curta” na tela de treino.'],
+    ['Trabalho', 'Em pé', 'Mantenha as pausas', 'Continue levantando durante o expediente.']]]];
+const FORA = ['Fora da academia', 'Sono e alimentação', [
+    ['Sono', '23h', 'Desligue mais cedo', 'Às 23h nas semanas 1 e 2. Depois, às 22h30.'],
+    ['Sono', 'Até as 14h', 'Último café do dia', 'Depois desse horário, evite café.'],
+    ['Sono', '7h30', 'Meta por noite', 'Cerca de 7 horas e meia de sono.'],
+    ['Alimentação', 'Manhã e lanche', 'Distribua a proteína', 'Inclua no café da manhã e no lanche, não só no almoço e no jantar.'],
+    ['Alimentação', '1,6 g por kg', 'Proteína por dia', 'É uma referência comum para ganhar massa. Confirme com um nutricionista.'],
+    ['Alimentação', '+1 e +1', 'Uma fruta e um legume', 'Acrescente os dois à sua rotina de cada dia.']]];
+const dicas = ([t, sub, l]) => `<section class="dicas"><header><div><h2>${t}</h2><small>${sub}</small></div><div class="setas"><button class="ib" data-a="carr" data-v="-1" aria-label="Voltar em ${t}">${I.l}</button><button class="ib" data-a="carr" data-v="1" aria-label="Avançar em ${t}">${I.r}</button></div></header><div class="carr" tabindex="0" role="group" aria-label="${t}">${l.map(c => `<article class="card dica"><div><span>${c[0]}</span><span>${c[1]}</span></div><h3>${c[2]}</h3><p>${c[3]}</p></article>`).join('')}</div></section>`;
+const setas = c => { c.parentElement.querySelector('.setas').hidden = c.scrollWidth <= c.clientWidth + 4; const [a, b] = c.parentElement.querySelectorAll('.setas .ib'); a.disabled = c.scrollLeft < 4; b.disabled = c.scrollLeft + c.clientWidth > c.scrollWidth - 4; };
 function vPlano() {
-  const gs = ['Todos', ...new Set(Object.values(E).map(x => x.g))], c = Store.cfg;
-  $('#v-plano').innerHTML = `<header class="top"><div><small>Upper/lower, 4 vezes por semana</small><h1>Plano</h1></div></header>
+  const gs = ['Todos', ...new Set(Object.values(E).map(x => x.g))], pos = $$('.carr').map(x => x.scrollLeft);
+  $('#v-plano').innerHTML = `<header class="top"><div><small>Upper/lower, 4 vezes por semana</small><h1>Plano</h1></div>${irPerfil()}</header>
   <div class="cols">${Object.entries(AGENDA).map(([d,k]) => `<button class="wk" data-a="verw" data-v="${k}"><img src="img/hero-${k}.webp" alt=""><small style="color:inherit">${['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d]}</small><b>${W[k].n}</b><span>${W[k].o}</span></button>`).join('')}</div>
-  <h2>Como treinar</h2><div class="cols">
-  ${box('Carga e repetições',['2 séries por exercício; a elevação pélvica tem 3.','Upper: 5 a 9 repetições. Remada e upper back: 8 a 12.','Lower: 8 a 12 nas 6 primeiras semanas, depois 6 a 10 nos exercícios principais.','Bateu o topo da faixa em todas as séries com técnica limpa? Suba a menor carga disponível.'])}
-  ${box('Esforço e descanso',['Upper: pare 1 a 2 repetições antes da falha.','Lower: pare 2 a 3 antes.','Faça uma série leve de aquecimento antes de cada exercício principal. Ela não conta.','Descanse cerca de 2 min nos exercícios grandes e 1 a 1,5 min nos menores.'])}
-  ${box('Quando aumentar o volume',['Espere de 3 a 4 semanas.','Só passe para 3 séries se estiver recuperando bem e a carga tiver parado de subir.','Comece pelas puxadas e remadas.'])}
-  ${box('Semana de prazo apertado',['Faça 2 treinos em vez de nenhum: um upper e um lower.','Use o botão “Versão curta” na tela de treino.','Mantenha as pausas em pé no expediente.'])}</div>
+  ${DICAS.map(dicas).join('')}
   <h2>Evite por enquanto</h2><div class="card"><div class="no">${AVOID.map(a => `<div><img src="img/${a[0]}-1.webp" alt=""><span>${a[1]}</span></div>`).join('')}</div><p style="margin-top:16px">Nesses exercícios a lombar segura a carga. Reavalie em 2 a 3 meses, de preferência com um fisioterapeuta. Se algo doer no treino ou no dia seguinte, troque e anote.</p></div>
-  <h2>Fora da academia</h2><div class="cols">${box('Sono',['Semanas 1 e 2: desligar às 23h. Depois, 22h30.','Último café até as 14h.','Meta de cerca de 7h30 por noite.'])}${box('Alimentação',['Proteína no café da manhã e no lanche, não só no almoço e jantar.','Referência comum para ganhar massa: em torno de 1,6 g de proteína por kg ao dia. Confirme com um nutricionista.','Uma fruta e um legume a mais por dia.'])}</div>
+  ${dicas(FORA)}
   <h2>Todos os exercícios</h2><div class="scroll" style="margin-bottom:14px">${gs.map(g => `<button class="chip" data-a="grupo" data-v="${g}" aria-pressed="${g===libG}">${g}</button>`).join('')}</div>
   <div class="alts">${Object.keys(E).filter(i => libG==='Todos' || E[i].g===libG).map(i => `<button data-a="info" data-v="${i}"><img loading="lazy" src="${pic(i,2)}" alt=""><span>${E[i].n}</span></button>`).join('')}</div>
-  <h2>Ajustes</h2><div class="card kpi">${[['inicio','Início do plano','date'],['pesoIni','Peso inicial, kg','text'],['pesoMeta','Meta de peso, kg','text'],['passos','Meta de passos','text'],['sono','Meta de sono, horas','text']].map(f => `<label class="fld">${f[1]}<input id="c-${f[0]}" data-c="cfg" data-n="${f[0]}" type="${f[2]}" ${f[2]==='text'?'inputmode="decimal"':''} value="${esc(f[2]==='text' && c[f[0]] !== null?num(c[f[0]]).replace(/\./g,''):c[f[0]])}"></label>`).join('')}</div>
-  <div class="card" style="margin-top:16px;padding-block:6px"><button class="chk" data-a="aviso" role="checkbox" aria-checked="${Alerta.ligado}"><span>Avisar o fim do descanso com a tela bloqueada<small>Se você ouve música no treino, o aviso pode pausá-la</small></span><span class="tick" aria-checked="${Alerta.ligado}">${I.ok}</span></button></div>
   <p class="foot">Estrutura baseada no vídeo “How to build the perfect upper lower”, de Samuel Meller, com trocas para proteger a lombar. Fotos de domínio público do Free Exercise DB; bird dog e Bayesian curl são ilustrações. Este material organiza o treino e não substitui médico, fisioterapeuta ou educador físico.</p>`;
+  $$('.carr').forEach((x, i) => { if (pos[i]) x.scrollLeft = pos[i]; setas(x); });
+}
+
+/* ---------- tela Perfil ---------- */
+const TEMA = 'plano-treino-tema', CORES = {light:'#f7f4ed', dark:'#141414'};
+const tema = () => { try { return localStorage.getItem(TEMA) || ''; } catch { return ''; } };
+// O navegador pinta a barra do sistema com estas metas; no automático cada uma segue o tema do aparelho.
+function pintarBarra() { const t = tema(); $$('meta[name=theme-color]').forEach(m => m.content = CORES[t || (m.media.includes('dark') ? 'dark' : 'light')]); }
+// Cada campo: [chave, rótulo, unidade, mínimo, máximo, aceita vazio]
+const CAMPOS = {
+  corpo: [['pesoIni','Peso inicial','kg',30,300,1],['pesoMeta','Meta de peso','kg',30,300,1]],
+  metas: [['passos','Passos por dia','',500,100000],['sono','Sono por noite','horas',3,14]]};
+const campo = ([k, t, u]) => `<div class="campo"><label for="c-${k}">${t}${u ? `<small>em ${u}</small>` : ""}</label><input id="c-${k}" data-c="cfg" data-n="${k}" inputmode="${k === 'passos' ? 'numeric' : 'decimal'}" autocomplete="off" aria-describedby="m-${k}" value="${Store.cfg[k] == null ? '' : num(Store.cfg[k]).replace(/\./g,'')}"><output id="m-${k}"></output></div>`;
+const quem = () => `<span class="ava" aria-hidden="true">${avatar()}</span><div><h2>${esc((Store.cfg.nome || '').trim()) || 'Como você se chama?'}</h2><small>Upper/lower, 4 treinos por semana</small></div>`;
+function vPerfil() {
+  const c = Store.cfg, dias = Object.keys(Store.days), at = pesos().pop(), t = tema();
+  const treinos = dias.filter(d => d >= c.inicio && wkey(d) && isDone(d)).length;
+  const series = dias.reduce((n, d) => n + Object.values(Store.days[d].w?.ex || {}).reduce((m, e) => m + (e.sets || []).filter(s => s?.ok).length, 0), 0);
+  $('#v-perfil').innerHTML = `<header class="top"><h1>Perfil</h1></header>
+  <div class="quem" id="quem">${quem()}</div>
+  <dl class="nume">${[[treinos, treinos === 1 ? 'treino' : 'treinos'], [series, series === 1 ? 'série' : 'séries'], [prog(today()) + 'ª', 'semana']].map(x => `<div><dt>${x[1]}</dt><dd>${x[0]}</dd></div>`).join('')}</dl>
+  <div class="cols">
+  <div class="card"><h3>Sobre você</h3><div class="rows" style="padding:0;margin-top:8px"><div class="campo"><label for="c-nome">Nome</label><input id="c-nome" data-c="cfg" data-n="nome" autocomplete="given-name" maxlength="40" aria-describedby="m-nome" value="${esc(c.nome)}" placeholder="Seu nome"><output id="m-nome"></output></div>
+   <div class="campo"><span>Peso atual<small style="display:block">${at ? `${num(at[1])} kg em ${fmt(at[0],{day:'numeric',month:'short'})}` : 'Nenhum registro ainda'}</small></span><a href="#rotina" data-a="pesar">Registrar</a></div>${CAMPOS.corpo.map(campo).join('')}</div></div>
+  <div class="card"><h3>Metas</h3><div class="rows" style="padding:0;margin-top:8px">${CAMPOS.metas.map(campo).join('')}<div class="campo"><label for="c-inicio">Início do plano<small>define a semana e a fase</small></label><input id="c-inicio" data-c="cfg" data-n="inicio" type="date" aria-describedby="m-inicio" value="${esc(c.inicio)}"><output id="m-inicio"></output></div></div></div>
+  <div class="card all"><h3>Preferências</h3><p style="margin-top:16px" id="r-tema">Aparência</p><div class="seg" role="group" aria-labelledby="r-tema">${[['','Auto'],['light','Clara'],['dark','Escura']].map(([v,n]) => `<button id="tema-${v}" data-a="tema" data-v="${v}" aria-pressed="${v===t}">${n}</button>`).join('')}</div>
+   <button class="chk" id="aviso-descanso" data-a="aviso" role="checkbox" aria-checked="${Alerta.ligado}"><span>Avisar o fim do descanso com a tela bloqueada<small>Se você ouve música no treino, o aviso pode pausá-la</small></span><span class="tick" aria-checked="${Alerta.ligado}">${I.ok}</span></button></div></div>`;
+}
+function salvarCampo(el) {
+  const k = el.dataset.n, out = $('#m-' + k), txt = el.value.trim(), f = Object.values(CAMPOS).flat().find(x => x[0] === k);
+  let v = txt, erro = '';
+  if (k === 'inicio') { if (!txt) erro = 'Escolha a data em que o plano começou.'; }
+  else if (f) { v = !txt ? null : k === 'passos' ? val(txt.replace(/\D/g, '')) : val(txt);
+    if (v === null ? txt || !f[5] : v < f[3] || v > f[4]) erro = `Use um número entre ${num(f[3])} e ${num(f[4])}.`; }
+  if (!erro && !Store.ready) erro = 'Seus registros ainda estão carregando. Tente de novo em instantes.';
+  el.setAttribute('aria-invalid', !!erro); out.className = erro ? 'erro' : ''; out.textContent = erro || 'Salvo'; mover(out, {opacity: 0, translate: '0 -4px'}, 200);
+  if (erro) return;
+  Store.setCfg({[k]: v}); if (k === 'nome') $('#quem').innerHTML = quem();
+  setTimeout(() => { if (out.textContent === 'Salvo') out.textContent = ''; }, 2000);
 }
 
 /* ---------- eventos ---------- */
-const V = {hoje:vHoje, rotina:vRotina, progresso:vProg, plano:vPlano};
-function render() { const f = document.activeElement?.id; V[tab](); if (ficha?.slot && $('#ficha').open) { if (slots(cur).some(s => s[0] === ficha.slot)) vSets(); else $('#ficha').close(); } if (f) document.getElementById(f)?.focus({preventScroll:true}); }
-function route() { const h = location.hash.slice(1); tab = V[h] ? h : 'hoje'; $$('.view').forEach(v => v.hidden = v.id !== 'v-'+tab); $$('nav a').forEach(a => a.hash === '#'+tab ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current')); render(); scrollTo(0,0); }
+const V = {hoje:vHoje, rotina:vRotina, progresso:vProg, plano:vPlano, perfil:vPerfil};
+let visto = {};
+function render() { const f = document.activeElement?.id, v = $('#v-' + tab), antes = visto.tab === tab && foto(v); V[tab]();
+  if (antes && visto.cur !== cur) surgir(blocos(v).filter(e => !e.matches('.top,.week,.periodo')), `${cur > visto.cur ? 12 : -12}px 0`, 260, 30); else if (antes) comparar(v, antes);
+  visto = {tab, cur};
+  if (ficha?.slot && $('#ficha').open) { if (slots(cur).some(s => s[0] === ficha.slot)) vSets(); else $('#ficha').close(); } if (f) document.getElementById(f)?.focus({preventScroll:true}); }
+function route() { const h = location.hash.slice(1), era = visto.tab; tab = V[h] ? h : 'hoje'; const i = ['hoje','rotina','progresso','plano'].indexOf(tab); $('nav').classList.toggle('fora', i < 0); if (i >= 0) $('nav').style.setProperty('--i', i); $$('.view').forEach(v => v.hidden = v.id !== 'v-'+tab); $$('nav a').forEach(a => a.hash === '#'+tab ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current')); render(); scrollTo(0,0); if (era !== tab) entrar(); }
 const day = fn => Store.edit(cur, fn), wk = fn => day(v => { v.w ??= {}; v.w.key ??= wkey(cur); fn(v.w); });
 const toEnd = () => { $('#ficha').close(); if (tab !== 'hoje') location.hash = 'hoje'; $('#fim')?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); };
 const A = {
   dia: v => { cur = v === 'hoje' ? today() : v; render(); }, sem: v => { cur = add(cur, +v); render(); },
   comecar() { if (cur === today()) wk(w => w.ini ??= Date.now()); const s = slots(cur).find(s => nOk(s,cur) < s[1]); render(); if (s) openF({slot:s[0]}); },
   abrir: v => openF({slot:v}), info: v => openF({id:v}), fechar: () => $('#ficha').close(), irfim: toEnd,
-  ir(v) { const S = slots(cur), i = S.findIndex(s => s[0] === ficha.slot) + +v; if (S[i]) openF({slot:S[i][0]}); },
+  ir(v) { const S = slots(cur), i = S.findIndex(s => s[0] === ficha.slot) + +v; if (S[i]) openF({slot:S[i][0]}, +v); },
   serie(v) { const s = slots(cur).find(x => x[0] === ficha.slot), on = !setsOf(s,cur)[v].ok; mark(ficha.slot, +v, on); render(); if (on && Store.ready) { const [a,b] = count(cur); a < b ? rest(s[5].pausa) : stopRest(); } },
   tudo(v) { const s = slots(cur).find(x => x[0] === v), on = nOk(s,cur) < s[1]; for (let i = 0; i < s[1]; i++) if (!!setsOf(s,cur)[i].ok !== on) mark(v, i, on); render(); },
-  trocar(v) { slotEdit(ficha.slot, e => { if (e.id !== v) { e.old = {...e.old, [e.id]: e.sets}; e.id = v; e.sets = e.old[v] || e.sets.map(() => ({})); } }); const y = $('#ficha').scrollTop; vFicha(); render(); $('#ficha').scrollTop = y > 300 ? 0 : y; },
-  ampliar: (_, b) => b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true'),
+  trocar(v) { slotEdit(ficha.slot, e => { if (e.id !== v) { e.old = {...e.old, [e.id]: e.sets}; e.id = v; e.sets = e.old[v] || e.sets.map(() => ({})); } }); const y = $('#ficha').scrollTop; vFicha(); render(); $('#ficha').scrollTop = y > 300 ? 0 : y; surgir([...$('#ficha-in').children].slice(1, 3), '0 4px', 240, 30); },
+  ampliar: (_, b) => { b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true'); [...b.children].forEach((e, i) => mover(e, {opacity: .4, scale: .98}, 260, {delay: i*40})); },
   descanso: v => rest(+v), maisr: v => addRest(+v), pular: stopRest,
-  aviso() { Alerta.alternar(); const y = scrollY; vPlano(); scrollTo(0, y); },
+  aviso() { Alerta.alternar(); render(); },
+  tema(v) { try { v ? localStorage.setItem(TEMA, v) : localStorage.removeItem(TEMA); } catch {} const troca = () => { if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; pintarBarra(); render(); }; document.startViewTransition && !calmo.matches ? document.startViewTransition(troca) : troca(); },
+  pesar() { cur = today(); setTimeout(() => $('#peso')?.focus(), 50); },
   curto() { wk(w => w.curto = !w.curto); render(); }, bike() { wk(w => w.bike = !w.bike); render(); }, alerta() { wk(w => w.alerta = !w.alerta); render(); },
   dor(v) { wk(w => { if (w.dor === +v) delete w.dor; else w.dor = +v; }); render(); }, dorac(v) { day(x => { if (x.dorAc === +v) delete x.dorAc; else x.dorAc = +v; }); render(); },
   concluir() { wk(w => { w.done = !w.done; if (w.done && w.ini) w.fim ??= Date.now(); else delete w.fim; }); stopRest(); render(); },
   hab(v) { day(x => { x.h ??= {}; x.h[v] = !x.h[v]; }); render(); }, pausa(v) { day(x => { x.h ??= {}; x.h.pausas = Math.max(0, (x.h.pausas||0) + +v); }); render(); },
   grupo(v) { libG = v; const x = $('.scroll').scrollLeft; vPlano(); $('.scroll').scrollLeft = x; },
+  carr(v, b) { const c = b.closest('.dicas').querySelector('.carr'); c.scrollBy({left: v*(c.firstElementChild.offsetWidth + 12), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); },
   verw(v) { const d = week(today()).find(d => wkey(d) === v); if (d) cur = d; location.hash = 'hoje'; },
   async copiar(_, b) { const r = resumo(), n = (x, u, k) => x === null ? 'sem registro' : num(x,k)+u, P = pesos().pop(); const t = `Check-in ${fmt(r.D[0],{day:'numeric',month:'numeric'})} a ${fmt(r.D[6],{day:'numeric',month:'numeric'})}\nTreinos: ${r.tr} de 4\nSono médio: ${n(r.sono,' h')}\nDor lombar média: ${n(r.dor,' de 10')}\nPassos por dia: ${n(r.passos,'',0)}\nPeso: ${P?num(P[1])+' kg':'sem registro'}\nHábitos: ${r.hab} de 49\n` + r.D.filter(d => Store.day(d).w?.nota).map(d => `${fmt(d,{weekday:'short'})}: ${Store.day(d).w.nota}`).join('\n'); try { await navigator.clipboard.writeText(t); b.textContent = 'Copiado'; } catch { b.textContent = 'Não foi possível copiar'; } }
 };
-const FREE = ['ampliar','dia','sem','abrir','info','fechar','irfim','ir','descanso','maisr','pular','grupo','verw','copiar','aviso'];
+const FREE = ['ampliar','dia','sem','abrir','info','fechar','irfim','ir','descanso','maisr','pular','grupo','verw','copiar','aviso','carr','tema','pesar'];
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (!Store.ready && !FREE.includes(b.dataset.a)) return status('Carregando seus registros…'); A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('input', e => { const k = e.target.dataset.i, x = e.target.value.trim(); if (!k) return;
   if (k === 'kg' || k === 'r') { slotEdit(ficha.slot, v => v.sets[+e.target.dataset.n][k] = x); if (k === 'kg') { const n = $('#kg' + (+e.target.dataset.n+1)); if (n) n.placeholder = x; } }
   else if (k === 'nota') wk(w => w.nota = e.target.value); else if (k === 'in' || k === 'out') { day(v => { v.s ??= {}; v.s[k] = x; }); const s = sleepH(cur); if (s !== null) $('#hsono').firstChild.textContent = `${Math.floor(s)}h${pad(Math.round(s%1*60))} `; }
   else day(v => v[k] = k === 'passos' ? x.replace(/\D/g,'') : x); });
-document.addEventListener('change', e => { const t = e.target, k = t.dataset.c; if (k === 'treino') { day(v => { const w = v.w || {}, old = {...w.old, [w.key ?? wkey(cur)]: w.ex || {}}; v.w = {...w, key:t.value, old, ex: old[t.value] || {}}; }); render(); } if (k === 'chart') { chartEx = t.value; draw(); } if (k === 'cfg') { const v = t.dataset.n === 'inicio' ? t.value : val(t.value); if (v) Store.setCfg({[t.dataset.n]: v}); } });
+document.addEventListener('change', e => { const t = e.target, k = t.dataset.c; if (k === 'treino') { day(v => { const w = v.w || {}, old = {...w.old, [w.key ?? wkey(cur)]: w.ex || {}}; v.w = {...w, key:t.value, old, ex: old[t.value] || {}}; }); render(); } if (k === 'chart') { chartEx = t.value; draw(); } if (k === 'cfg') salvarCampo(t); });
 $('#ficha').addEventListener('close', () => { ficha = null; });
 $('#ficha').addEventListener('click', e => { if (e.target.id === 'ficha') e.target.close(); });
 const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
@@ -213,11 +320,14 @@ const status = m => { $('#aviso').hidden = !m; $('#aviso').textContent = m; };
 let hoje = today();
 setInterval(() => { if (today() !== hoje && !ficha && !typing()) { const era = cur === hoje; hoje = today(); if (era) { cur = hoje; render(); } }
   const r = $('#relogio'), t = clock(Store.day(cur).w); if (r && t) r.textContent = t; }, 1000);
-const rz = new ResizeObserver(draw); rz.observe($('main'));
-addEventListener('hashchange', route); route();
+document.addEventListener('scroll', e => { if (e.target.classList?.contains('carr')) setas(e.target); }, true);
+const rz = new ResizeObserver(() => { draw(); if (tab === 'plano') $$('.carr').forEach(setas); }); rz.observe($('main'));
+document.addEventListener('touchstart', () => {}, {passive: true}); // no iPhone, :active só responde ao toque com isto
+pintarBarra(); addEventListener('hashchange', route); route();
 navigator.serviceWorker?.register('sw.js').catch(() => {});
 navigator.storage?.persist?.().catch(() => {});
 let wait = false;
 Store.start(() => { if (typing()) wait = true; else render(); }, status);
+if (Store.ready) entrar(); // o início redesenha a tela: repete a entrada sobre a versão final
 document.addEventListener('focusout', () => setTimeout(() => { if (wait && !typing()) { wait = false; render(); } }));
 }

@@ -22,11 +22,11 @@ A instalação e o offline exigem HTTPS (ou `localhost` no computador). Publique
 
 ## Aviso de fim do descanso
 Cada descanso toca um áudio quase mudo com três bipes no fim, porque áudio continua com a tela bloqueada e cronômetro não. Se a permissão for dada, aparece também uma notificação (quando o sistema mantém o app ativo).
-- Pode pausar música de outro app. Dá para desligar em Plano → Ajustes; aí o aviso só funciona com a tela ligada.
+- Pode pausar música de outro app. Dá para desligar em Perfil → Preferências; aí o aviso só funciona com a tela ligada.
 - Se o sistema encerrar o app, não há aviso. Para garantia total seria preciso Web Push, com um servidor.
 
 ## Seus registros
-Ficam no `localStorage` do aparelho, no mesmo formato. Não há sincronização, e registros feitos no claude.ai não vêm junto.
+Ficam no `localStorage` do aparelho, no mesmo formato. A configuração (`cfg`) ganhou só um campo opcional, `nome`. O tema escolhido fica em `plano-treino-tema`. Não há sincronização, e registros feitos no claude.ai não vêm junto.
 
 ## Próximos passos sugeridos
 1. Passos e sono vindos do celular. 2. Vídeos curtos no lugar dos pares de fotos.
