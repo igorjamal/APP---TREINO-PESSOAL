@@ -5,6 +5,7 @@ App estático (HTML, CSS e JS puros, sem build). Abra `index.html` com um servid
 - `data.js`: exercícios (`E`), treinos (`W`), agenda e lista de evitar. Mude o plano aqui.
 - `store.js`: persistência. No claude.ai usa `claude.use('db')`; fora dele, `localStorage`. Para virar app próprio, troque só este arquivo.
 - `copia.js`: cópia de segurança (gera o arquivo e valida o que é restaurado). Campo novo no documento do dia? Inclua-o também aqui, senão ele se perde ao restaurar.
+- `nuvem.js`: conta e sincronização com o Supabase (URL e chave pública no topo). O banco é criado por `configurar.sql`, na pasta `supabase` ao lado do app.
 - `alerta.js`: aviso de fim do descanso.
 - `sw.js`, `manifest.webmanifest`, `icons/`: instalação e uso offline.
 - `app.js`: regras (faixas, sugestão de carga, semana do programa), telas e eventos.
@@ -29,7 +30,9 @@ Cada descanso toca um áudio quase mudo com três bipes no fim, porque áudio co
 - Se o sistema encerrar o app, não há aviso. Para garantia total seria preciso Web Push, com um servidor.
 
 ## Seus registros
-Ficam no `localStorage` do aparelho, no mesmo formato. A configuração (`cfg`) ganhou três campos opcionais: `nome`, `meus` e `pausas`. O tema escolhido fica em `plano-treino-tema`. Não há sincronização, e registros feitos no claude.ai não vêm junto.
+Ficam no `localStorage` do aparelho, no mesmo formato. A configuração (`cfg`) ganhou três campos opcionais: `nome`, `meus` e `pausas`. O tema escolhido fica em `plano-treino-tema`. Registros feitos no claude.ai não vêm junto.
+
+Com a conta ligada, cada dia (e o `config`) é uma linha de `treino_docs`. O app salva primeiro no aparelho e envia depois. Se dois aparelhos mudam o mesmo dia, os campos são juntados; no mesmo campo, vale a edição mais recente. A última versão combinada com o servidor fica em `plano-treino-nuvem`.
 
 Em Perfil → Cópia de segurança dá para enviar ou baixar um arquivo com tudo e restaurar em qualquer aparelho. Ao restaurar, os dias da cópia substituem os de mesma data e os demais ficam.
 

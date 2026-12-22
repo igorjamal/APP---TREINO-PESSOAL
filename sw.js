@@ -1,6 +1,6 @@
 // Uso offline: guarda o app inteiro na instalação e responde pelo cache.
 // Mudou qualquer arquivo? Suba o número da versão, senão o celular continua com a cópia antiga.
-const VERSAO = 'treino-v7';
+const VERSAO = 'treino-v8';
 // Fotos e fonte ficam à parte e passam de uma versão para a outra. Trocou uma foto mantendo o nome? Suba este número também.
 const FOTOS = 'fotos-1';
 const FONTE = 'https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&display=swap';
@@ -9,7 +9,7 @@ importScripts('data.js');
 const fotos = new Set(['u1', 'u2', 'l1', 'l2', 'off'].map(k => `img/hero-${k}.webp`));
 for (const [id, x] of Object.entries(E)) for (const i of [1, 2]) fotos.add(`img/${x.p || id}-${i}.webp`);
 for (const a of AVOID) fotos.add(`img/${a[0]}-1.webp`);
-const ARQUIVOS = ['./', 'app.css', 'data.js', 'store.js', 'copia.js', 'alerta.js', 'app.js', 'manifest.webmanifest',
+const ARQUIVOS = ['./', 'app.css', 'data.js', 'store.js', 'copia.js', 'nuvem.js', 'alerta.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 // Traz um arquivo para o cache de fotos: usa o que já houver no aparelho (de qualquer versão) e só baixa o que falta.

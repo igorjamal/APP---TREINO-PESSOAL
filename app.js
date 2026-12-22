@@ -354,8 +354,22 @@ function vPerfil() {
   <div class="card"><h3>Metas</h3><div class="rows" style="padding:0;margin-top:8px">${CAMPOS.metas.map(campo).join('')}<div class="campo"><label for="c-inicio">Início do plano<small>define a semana e a fase</small></label><input id="c-inicio" data-c="cfg" data-n="inicio" type="date" aria-describedby="m-inicio" value="${esc(c.inicio)}"><output id="m-inicio"></output></div></div></div>
   <div class="card all"><h3>Preferências</h3><p style="margin-top:16px" id="r-tema">Aparência</p><div class="seg" role="group" aria-labelledby="r-tema">${[['','Auto'],['light','Clara'],['dark','Escura']].map(([v,n]) => `<button id="tema-${v}" data-a="tema" data-v="${v}" aria-pressed="${v===t}">${n}</button>`).join('')}</div>
    <button class="chk" id="aviso-descanso" data-a="aviso" role="checkbox" aria-checked="${Alerta.ligado}"><span>Avisar o fim do descanso com a tela bloqueada<small>Se você ouve música no treino, o aviso pode pausá-la</small></span><span class="tick" aria-checked="${Alerta.ligado}">${I.ok}</span></button></div>
-  <div class="card all" id="copia">${vCopia()}</div></div><p class="foot" id="versao">${versao ? `Versão ${versao}` : ''}</p>`;
+  ${Nuvem.existe ? `<div class="card all" id="conta">${vConta()}</div>` : ''}<div class="card all" id="copia">${vCopia()}</div></div><p class="foot" id="versao">${versao ? `Versão ${versao}` : ''}</p>`;
 }
+let erroConta = '';
+const hora = ms => { const d = new Date(ms); return iso(d) === today() ? `hoje às ${pad(d.getHours())}:${pad(d.getMinutes())}` : `em ${fmt(iso(d), {day:'numeric', month:'short'})}`; };
+function vConta() {
+  if (!Nuvem.email) return `<h3 id="t-conta" tabindex="-1">Sua conta</h3><p class="mut">Entre para ver os mesmos treinos em qualquer aparelho ou navegador. O que já está aqui sobe junto.</p>
+    <form id="f-conta" class="fin" style="margin-top:16px"><label class="fld">E-mail<input id="n-email" type="email" autocomplete="username" autocapitalize="none" required></label><label class="fld">Senha<input id="n-senha" type="password" autocomplete="current-password" required aria-describedby="m-conta"></label><button class="btn pri wide">Entrar</button></form><output id="m-conta" class="erro">${esc(erroConta || (Nuvem.situacao === 'sessao' ? 'Seu acesso venceu. Entre de novo; nada foi perdido.' : ''))}</output>`;
+  const n = Nuvem.faltam, s = Nuvem.situacao, q = Nuvem.quando, resta = n ? `${n === 1 ? '1 item espera' : `${n} itens esperam`} para subir.` : '';
+  const t = s === 'indo' ? 'Sincronizando…' : s === 'rede' ? `Sem conexão com a conta. Está tudo salvo neste aparelho. ${resta}` : s === 'cheio' ? 'A memória do aparelho está cheia. Libere espaço para sincronizar.' : s && s !== 'ok' ? `Não consegui sincronizar. Está tudo salvo neste aparelho. ${resta}` : resta || (q ? `Tudo sincronizado ${hora(q)}.` : '');
+  return `<h3 id="t-conta" tabindex="-1">Sua conta</h3><p style="overflow-wrap:anywhere">${esc(Nuvem.email)}</p><p class="${['', 'ok', 'indo', 'rede'].includes(s) ? 'mut' : 'erro'}" id="m-conta" role="status">${t}</p><div class="botoes"><button class="btn" id="b-sinc" data-a="sincronizar" ${s === 'indo' ? 'disabled' : ''}>Sincronizar agora</button><button class="btn" data-a="sair">Sair</button></div>`;
+}
+function pintarConta() { const c = $('#conta'); if (!c || (c.querySelector('form') && !Nuvem.email && !erroConta && Nuvem.situacao !== 'sessao')) return; const f = document.activeElement?.id; if (f === 'n-email' || f === 'n-senha') { if (!Nuvem.email) { $('#m-conta').textContent = erroConta; return; } } c.innerHTML = vConta(); if (f) document.getElementById(f)?.focus({preventScroll:true}); }
+const FALHAS = {rede: 'Sem conexão com a conta agora. Tente de novo em instantes.', dono: 'Os registros deste aparelho são de outra conta. Entre com ela.', cheio: 'A memória do aparelho está cheia. Libere espaço e tente de novo.'};
+document.addEventListener('submit', async e => { if (e.target.id !== 'f-conta') return; e.preventDefault(); const b = e.target.querySelector('button'), out = $('#m-conta'); erroConta = ''; out.textContent = ''; b.disabled = true; b.textContent = 'Entrando…';
+  try { await Nuvem.entrar($('#n-email').value.trim(), $('#n-senha').value); const c = $('#conta'); if (c) { c.innerHTML = vConta(); $('#t-conta').focus({preventScroll:true}); } if (tab === 'perfil') render(); }
+  catch (x) { erroConta = FALHAS[x.tipo] || (x.status === 400 ? 'E-mail ou senha não conferem.' : 'Não consegui entrar. Tente de novo.'); $('#m-conta').textContent = erroConta; b.disabled = false; b.textContent = 'Entrar'; } });
 let copia = null, recado = null; // cópia lida à espera do sim; última mensagem do cartão
 const nDias = n => n === 1 ? '1 dia registrado' : `${n} dias registrados`;
 function vCopia() {
@@ -364,7 +378,7 @@ function vCopia() {
     return `<h3 id="t-copia" tabindex="-1">Restaurar esta cópia?</h3><p>${copia.criado ? `Feita em ${fmt(copia.criado, {day:'numeric', month:'long', year:'numeric'})}, com ` : 'Tem '}${nDias(ds.length)}.</p>
     <p class="mut">${n ? `${n === 1 ? '1 dia que já está' : `${n} dias que já estão`} neste aparelho ${n === 1 ? 'será trocado' : 'serão trocados'} pela versão da cópia. Os outros dias continuam.` : 'Nada do que está neste aparelho será apagado.'} Nome, metas e início do plano passam a ser os da cópia.${copia.fora ? ` ${copia.fora === 1 ? '1 dia do arquivo está ilegível e ficará' : `${copia.fora} dias do arquivo estão ilegíveis e ficarão`} de fora.` : ''}</p>
     <div class="botoes"><button class="btn pri" data-a="restaurar">Restaurar</button><button class="btn" data-a="desistir">Cancelar</button></div>`; }
-  return `<h3>Cópia de segurança</h3><p>Seus registros ficam só neste aparelho. Guarde uma cópia fora dele de tempos em tempos.</p><p class="mut">${u ? `Última cópia em ${fmt(u, {day:'numeric', month:'long'})}` : 'Nenhuma cópia feita ainda'}</p>
+  return `<h3>Cópia de segurança</h3><p>${Nuvem.email ? 'Seus registros já estão na sua conta. O arquivo é uma segurança a mais.' : 'Seus registros ficam só neste aparelho. Guarde uma cópia fora dele de tempos em tempos.'}</p><p class="mut">${u ? `Última cópia em ${fmt(u, {day:'numeric', month:'long'})}` : 'Nenhuma cópia feita ainda'}</p>
     <div class="botoes">${Copia.envia ? '<button class="btn pri" data-a="enviar">Enviar cópia</button>' : ''}<button class="btn ${Copia.envia ? '' : 'pri'}" data-a="baixar">Baixar arquivo</button><button class="btn" data-a="escolher" id="b-escolher">Restaurar</button></div><input type="file" id="arq" aria-label="Arquivo da cópia" hidden>${r}`;
 }
 function pintarCopia(t, erro) { recado = t ? {t, erro} : null; const c = $('#copia'); if (!c) return; const era = !!c.querySelector('#t-copia'); c.innerHTML = vCopia(); if (!!copia !== era) { surgir([...c.children], '0 4px', 240, 30); (copia ? $('#t-copia') : $('#b-escolher')).focus({preventScroll:true}); c.scrollIntoView({block:'nearest'}); } }
@@ -416,7 +430,7 @@ const A = {
   async enviar() { try { await Copia.enviar(); pintarCopia('Cópia enviada.'); } catch (e) { if (e.name !== 'AbortError') pintarCopia('Não foi possível enviar. Use “Baixar arquivo”.', true); } },
   escolher() { $('#arq').click(); }, desistir() { copia = null; pintarCopia(); },
   restaurar() { const n = Object.keys(copia.days).length, ok = Store.juntar(copia.days, copia.cfg); copia = null; recado = ok ? {t: `Pronto: ${nDias(n)} de volta.`} : {t: 'A cópia não coube na memória do aparelho. Libere espaço e tente de novo.', erro: true}; render(); $('#b-escolher').focus({preventScroll:true}); $('#copia').scrollIntoView({block:'nearest'}); },
-  atualizar() { location.reload(); },
+  atualizar() { location.reload(); }, sincronizar() { Nuvem.sincronizar(); }, async sair() { erroConta = ''; const p = Nuvem.sair(); render(); $('#t-conta')?.focus({preventScroll:true}); await p; },
   depois() { wk(w => { if (w.depois) delete w.depois; else w.depois = true; }); if (tarde(cur)) stopRest(); render(); },
   curto() { wk(w => w.curto = !w.curto); render(); }, bike() { wk(w => w.bike = !w.bike); render(); }, alerta() { wk(w => w.alerta = !w.alerta); render(); },
   dor(v) { wk(w => { if (w.dor === +v) delete w.dor; else w.dor = +v; }); render(); }, dorac(v) { day(x => { if (x.dorAc === +v) delete x.dorAc; else x.dorAc = +v; }); render(); },
@@ -494,6 +508,7 @@ if (SW) {
 navigator.storage?.persist?.().catch(() => {});
 let wait = false;
 Store.start(() => { if (typing()) wait = true; else render(); }, status);
+Store.aoMudar(Nuvem.mexeu); Nuvem.iniciar(pintarConta);
 if (Store.ready) entrar(); // o início redesenha a tela: repete a entrada sobre a versão final
 document.addEventListener('focusout', () => setTimeout(() => { if (wait && !typing()) { wait = false; render(); } }));
 }
