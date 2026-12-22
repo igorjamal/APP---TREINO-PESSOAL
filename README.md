@@ -14,7 +14,7 @@ App estático (HTML, CSS e JS puros, sem build). Abra `index.html` com um servid
 ## Documento do dia (`day-AAAA-MM-DD`)
 `{d, w:{key, curto, ini, fim, min, depois, done, esf, mais:[slot], bike, dor, alerta, nota, ex:{slot:{id, sets:[{kg, r, ok}]}}}, s:{in, out}, h:{hábito:true, pausas:n}, passos, peso, dorAc}`
 
-`min` é a duração informada à mão, em minutos, e vale mais que `ini`/`fim`. `depois` marca treino registrado fora da hora: sem cronômetro nem descanso. `mais` lista os lugares extras (`x1`, `x2`…) dos exercícios adicionados no dia, com os dados em `ex`. `esf` é o esforço, de 1 a 4. Exercícios criados ficam em `cfg.meus` (`meu_…: {n, g}`).
+`min` é a duração informada à mão, em minutos, e vale mais que `ini`/`fim`. `depois` marca treino registrado fora da hora: sem cronômetro nem descanso. `mais` lista os lugares extras (`x1`, `x2`…) dos exercícios adicionados no dia, com os dados em `ex`. `esf` é o esforço, de 1 a 4. Exercícios criados ficam em `cfg.meus` (`meu_…: {n, g}`) e o descanso escolhido para cada exercício, em segundos, em `cfg.pausas` (`{id: s}`).
 
 ## Instalar no celular
 A instalação e o offline exigem HTTPS (ou `localhost` no computador). Publique a pasta em uma hospedagem estática (GitHub Pages, Netlify, Cloudflare Pages) e abra o endereço no celular.
@@ -29,7 +29,7 @@ Cada descanso toca um áudio quase mudo com três bipes no fim, porque áudio co
 - Se o sistema encerrar o app, não há aviso. Para garantia total seria preciso Web Push, com um servidor.
 
 ## Seus registros
-Ficam no `localStorage` do aparelho, no mesmo formato. A configuração (`cfg`) ganhou só um campo opcional, `nome`. O tema escolhido fica em `plano-treino-tema`. Não há sincronização, e registros feitos no claude.ai não vêm junto.
+Ficam no `localStorage` do aparelho, no mesmo formato. A configuração (`cfg`) ganhou três campos opcionais: `nome`, `meus` e `pausas`. O tema escolhido fica em `plano-treino-tema`. Não há sincronização, e registros feitos no claude.ai não vêm junto.
 
 Em Perfil → Cópia de segurança dá para enviar ou baixar um arquivo com tudo e restaurar em qualquer aparelho. Ao restaurar, os dias da cópia substituem os de mesma data e os demais ficam.
 

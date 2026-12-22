@@ -19,7 +19,7 @@ const Copia = (() => {
     s: forma({in: hora, out: hora}), h: mapa(k => k.length < 40, v => bool(v) ?? faixa(0, 99)(v)),
     passos: texto(12), peso: texto(12), dorAc: faixa(0, 10)});
   const meus = mapa(k => /^meu_[a-z0-9]{1,20}$/.test(k), o => { const e = forma({n: texto(40), g: v => Object.values(E).some(x => x.g === v) ? v : undefined})(o); return e?.n && e.g ? e : undefined; });
-  const config = forma({nome: texto(40), meus, inicio: v => data(v) ? v : undefined, passos: faixa(500, 1e5), sono: faixa(3, 14),
+  const config = forma({nome: texto(40), meus, pausas: mapa(k => exId(k) !== undefined, faixa(15, 600)), inicio: v => data(v) ? v : undefined, passos: faixa(500, 1e5), sono: faixa(3, 14),
     pesoIni: v => v === null ? v : faixa(30, 300)(v), pesoMeta: v => v === null ? v : faixa(30, 300)(v)});
   const hoje = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
   const arquivo = (ext, type) => new File([JSON.stringify({app: APP, versao: 1, criado: hoje(), days: Store.days, cfg: Store.cfg})], `treino-copia-${hoje()}.${ext}`, {type});

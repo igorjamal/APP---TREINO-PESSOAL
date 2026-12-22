@@ -15,7 +15,7 @@ const Store = (() => {
   }
   async function start(change, status) {
     onChange = change; onStatus = status;
-    if (!window.claude?.use) return useLocal('Salvando só neste aparelho.');
+    if (!window.claude?.use) return useLocal('');
     const slow = setTimeout(() => { if (!ready) onStatus('Ainda carregando seus registros. A marcação libera assim que chegarem.'); }, 10000);
     try {
       const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]);
