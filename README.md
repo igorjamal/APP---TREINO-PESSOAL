@@ -12,7 +12,9 @@ App estático (HTML, CSS e JS puros, sem build). Abra `index.html` com um servid
 - `img/`: `<id>-1.webp` (início) e `<id>-2.webp` (fim). Fotos do Free Exercise DB (Unlicense), tonalizadas.
 
 ## Documento do dia (`day-AAAA-MM-DD`)
-`{d, w:{key, curto, ini, fim, done, bike, dor, alerta, nota, ex:{slot:{id, sets:[{kg, r, ok}]}}}, s:{in, out}, h:{hábito:true, pausas:n}, passos, peso, dorAc}`
+`{d, w:{key, curto, ini, fim, min, depois, done, bike, dor, alerta, nota, ex:{slot:{id, sets:[{kg, r, ok}]}}}, s:{in, out}, h:{hábito:true, pausas:n}, passos, peso, dorAc}`
+
+`min` é a duração informada à mão, em minutos, e vale mais que `ini`/`fim`. `depois` marca treino registrado fora da hora: sem cronômetro nem descanso.
 
 ## Instalar no celular
 A instalação e o offline exigem HTTPS (ou `localhost` no computador). Publique a pasta em uma hospedagem estática (GitHub Pages, Netlify, Cloudflare Pages) e abra o endereço no celular.

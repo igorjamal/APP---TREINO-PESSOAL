@@ -14,7 +14,7 @@ const Copia = (() => {
   const series = v => Array.isArray(v) ? v.slice(0, 20).map(s => serie(s) || {}) : undefined;
   const exs = mapa(k => k.length < 40, o => { const e = forma({id: exId, sets: series, old: mapa(k => exId(k), series)})(o); return e?.id && e.sets ? e : undefined; });
   const dia = forma({
-    w: forma({key: treino, curto: bool, ini: faixa(0, 1e14), fim: faixa(0, 1e14), done: bool, bike: bool, dor: faixa(0, 10), alerta: bool, nota: texto(5000), ex: exs, old: mapa(k => treino(k) !== undefined, exs)}),
+    w: forma({key: treino, curto: bool, ini: faixa(0, 1e14), fim: faixa(0, 1e14), min: faixa(1, 600), depois: bool, done: bool, bike: bool, dor: faixa(0, 10), alerta: bool, nota: texto(5000), ex: exs, old: mapa(k => treino(k) !== undefined, exs)}),
     s: forma({in: hora, out: hora}), h: mapa(k => k.length < 40, v => bool(v) ?? faixa(0, 99)(v)),
     passos: texto(12), peso: texto(12), dorAc: faixa(0, 10)});
   const config = forma({nome: texto(40), inicio: v => data(v) ? v : undefined, passos: faixa(500, 1e5), sono: faixa(3, 14),

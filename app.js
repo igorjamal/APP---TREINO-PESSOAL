@@ -80,7 +80,7 @@ const allPrev = (s, id, d, i) => { const h = hist(id, d).pop(); return h ? (h.s[
 const slotEdit = (sid, fn) => Store.edit(cur, v => { v.w ??= {}; v.w.key ??= wkey(cur); v.w.ex ??= {}; const s = W[v.w.key].s.find(x => x[0] === sid); const e = v.w.ex[sid] ??= {id: s[4][0], sets: []}; for (let i = 0; i < s[1]; i++) e.sets[i] ??= {}; fn(e, s, v); });
 function mark(sid, i, on) {
   slotEdit(sid, (e, s, v) => { const x = e.sets[i]; x.ok = on;
-    if (on) { const p = i && e.sets[i-1].ok ? e.sets[i-1] : allPrev(s, e.id, cur, i); if (!x.kg && p.kg && !s[5].livre) x.kg = p.kg; if (cur === today()) v.w.ini ??= Date.now(); } });
+    if (on) { const p = i && e.sets[i-1].ok ? e.sets[i-1] : allPrev(s, e.id, cur, i); if (!x.kg && p.kg && !s[5].livre) x.kg = p.kg; if (cur === today() && !v.w.depois) v.w.ini ??= Date.now(); } });
 }
 
 /* ---------- tela Treino ---------- */
@@ -90,20 +90,26 @@ function arc(a, b) {
   const R = 84, seg = (f, t) => { const p = x => { const r = (135 + 270*x)*Math.PI/180; return `${(100+R*Math.cos(r)).toFixed(1)} ${(100+R*Math.sin(r)).toFixed(1)}`; }; return `M${p(f)}A${R} ${R} 0 ${(t-f)*270>180?1:0} 1 ${p(t)}`; };
   return `<div class="arc"><svg viewBox="0 0 200 178" stroke-width="9"><path d="${seg(0,1)}" stroke="#fff8ec" stroke-opacity=".28"/>${a?`<path class="feito" pathLength="1" data-f="${a/b}" d="${seg(0,a/b)}" stroke="#fffdf8"/>`:''}</svg><div><b>${b-a}</b><span>${b-a===1?'série restante':'séries restantes'}</span></div></div>`;
 }
-const clock = w => { if (!w?.ini) return ''; const t = Math.max(0, Math.floor(((w.fim || Date.now()) - w.ini)/1000)); return t > 14400 && !w.fim ? '' : `${Math.floor(t/60)}:${pad(t%60)}`; };
+// Registro posterior: o treino já aconteceu, então não há cronômetro nem descanso. Dia passado sem início conta como posterior.
+const tarde = d => { const w = Store.day(d).w; return !!w?.depois || (d < today() && !w?.ini); };
+const dur = m => m < 60 ? `${m} min` : `${Math.floor(m/60)}h${m%60 ? pad(m%60) : ''}`;
+const clock = w => { if (w?.min) return dur(w.min); if (!w?.ini || w.depois) return ''; const t = Math.max(0, Math.floor(((w.fim || Date.now()) - w.ini)/1000)); return t > 14400 && !w.fim ? '' : `${Math.floor(t/60)}:${pad(t%60)}`; };
 function vHoje() {
   const k = wkey(cur), w = Store.day(cur).w || {}, [a,b] = count(cur), S = slots(cur), nx = S.find(s => nOk(s,cur) < s[1]);
   const sel = `<select id="troca-treino" data-c="treino" aria-label="Treino deste dia"><option value="">Descanso</option>${Object.keys(W).map(x => `<option value="${x}" ${x===k?'selected':''}>${W[x].n}</option>`).join('')}</select>`;
   const prox = Array.from({length:7}, (_, i) => add(cur, i+1)).filter(wkey).slice(0,3);
   const feitos = Object.keys(Store.days).filter(d => d >= Store.cfg.inicio && wkey(d) && isDone(d)).length;
-  const hero = k ? `<div class="hero"><img src="img/hero-${k}.webp" alt=""><h1>${W[k].n}</h1><p>${W[k].t}</p>${arc(a,b)}<div class="meta"><span>${S.length} exercícios</span><span>cerca de ${mins(cur)} min</span>${clock(w)?`<span id="relogio">${clock(w)}</span>`:''}</div><div class="acts">${nx?`<button class="btn pri" data-a="comecar">${a?'Continuar':'Começar treino'}</button>`:'<button class="btn pri" data-a="irfim">Fechar treino</button>'}<button class="btn" data-a="curto" aria-pressed="${!!w.curto}">${w.curto?'Ver completo':'Versão curta'}</button></div></div>`
+  const hero = k ? `<div class="hero"><img src="img/hero-${k}.webp" alt=""><h1>${W[k].n}</h1><p>${W[k].t}</p>${arc(a,b)}<div class="meta"><span>${S.length} exercícios</span><span>cerca de ${mins(cur)} min</span><span id="relogio" ${clock(w)?'':'hidden'}>${clock(w)}</span></div><div class="acts">${nx?`<button class="btn pri" data-a="comecar">${a?'Continuar':tarde(cur)?'Registrar séries':'Começar treino'}</button>`:'<button class="btn pri" data-a="irfim">Fechar treino</button>'}<button class="btn" data-a="curto" aria-pressed="${!!w.curto}">${w.curto?'Ver completo':'Versão curta'}</button></div></div>`
     : `<div class="hero"><img src="img/hero-off.webp" alt=""><h1>Dia de descanso</h1><p>É no descanso que o músculo se recupera.</p><div class="meta"><span>Caminhe de 10 a 15 min e, se quiser, faça 15 min de yoga sem forçar a lombar para trás.</span></div><div class="acts"><a class="btn pri" href="#rotina" style="text-decoration:none">Ver rotina do dia</a></div></div>`;
-  const list = k ? `<h2>Exercícios</h2><div class="card rows">${S.map(s => { const id = exOf(s,cur), n = nOk(s,cur), ok = n === s[1]; return `<div class="ex ${ok?'ok':''}"><button data-a="abrir" data-v="${s[0]}"><img src="${pic(id,2)}" alt=""><span><h3>${E[id].n}</h3><small>${s[1]} × ${reps(s,cur)}</small><span class="dots" aria-label="${n} de ${s[1]} séries feitas">${setsOf(s,cur).map(x => `<i class="${x.ok?'on':''}"></i>`).join('')}</span></span></button><button class="tick" id="t-${s[0]}" data-a="tudo" data-v="${s[0]}" aria-pressed="${ok}" aria-label="Marcar ${E[id].n} como feito">${I.ok}</button></div>`; }).join('')}</div>
+  const med = !tarde(cur) && w.ini && w.fim ? Math.round((w.fim - w.ini)/60000) : 0;
+  const duracao = `<div class="campo dur"><label for="min">Duração real<small>em minutos</small></label><input id="min" data-i="min" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="m-min" value="${w.min || ''}" placeholder="${med || ''}"><output id="m-min">${med && !w.min ? `O cronômetro marcou ${dur(med)}. Corrija se foi diferente.` : ''}</output></div>`;
+  const antes = !k || cur > today() ? '' : `<div class="card fin antes">${cur === today() || w.ini ? `<button class="chk" id="ja-treinei" data-a="depois" role="checkbox" aria-checked="${!!w.depois}" style="padding:0"><span>Já treinei, estou registrando depois<small>Desliga o cronômetro e o descanso</small></span><span class="tick" aria-checked="${!!w.depois}">${I.ok}</span></button>` : '<p>Registro de um dia que já passou</p>'}${tarde(cur) ? duracao : ''}</div>`;
+  const list = k ? `${antes}<h2>Exercícios</h2><div class="card rows">${S.map(s => { const id = exOf(s,cur), n = nOk(s,cur), ok = n === s[1]; return `<div class="ex ${ok?'ok':''}"><button data-a="abrir" data-v="${s[0]}"><img src="${pic(id,2)}" alt=""><span><h3>${E[id].n}</h3><small>${s[1]} × ${reps(s,cur)}</small><span class="dots" aria-label="${n} de ${s[1]} séries feitas">${setsOf(s,cur).map(x => `<i class="${x.ok?'on':''}"></i>`).join('')}</span></span></button><button class="tick" id="t-${s[0]}" data-a="tudo" data-v="${s[0]}" aria-pressed="${ok}" aria-label="Marcar ${E[id].n} como feito">${I.ok}</button></div>`; }).join('')}</div>
    <h2 id="fim">Fechar o treino</h2><div class="card fin"><button class="chk" data-a="bike" role="checkbox" aria-checked="${!!w.bike}" style="padding:0"><span>Bike ou esteira leve<small>10 minutos</small></span><span class="tick" aria-checked="${!!w.bike}">${I.ok}</span></button>
    <div><h3>Dor lombar no treino</h3><div class="nums" role="group" aria-label="Dor lombar de 0 a 10">${nums('dor', w.dor)}</div><small>0 é sem dor, 10 é a pior possível</small></div>
    <button class="chk" data-a="alerta" role="checkbox" aria-checked="${!!w.alerta}" style="padding:0"><span>Senti dor descendo para a perna, formigamento ou perda de força</span><span class="tick" aria-checked="${!!w.alerta}">${I.ok}</span></button>
    ${w.alerta?'<p class="warn">Pare os treinos de perna e fale com seu médico antes de voltar. Se houver dormência na região íntima ou dificuldade para urinar ou evacuar, vá a um pronto-socorro agora.</p>':(w.dor>=7?'<p class="warn">Dor forte. Interrompa o treino e procure avaliação médica ou de um fisioterapeuta antes do próximo.</p>':w.dor>=4?'<p class="warn">Não suba a carga no próximo treino e troque o exercício que incomodou.</p>':'')}
-   <label class="fld">Anotação<textarea id="nota" data-i="nota" rows="2" placeholder="Qual exercício pesou, o que trocar">${esc(w.nota)}</textarea></label>
+   <label class="fld">Anotação<textarea id="nota" data-i="nota" rows="2" placeholder="Qual exercício pesou, o que trocar">${esc(w.nota)}</textarea></label>${tarde(cur) || cur > today() ? '' : duracao}
    <button class="btn wide ${w.done?'':'pri'}" data-a="concluir">${w.done?'Treino concluído. Reabrir':'Concluir treino'}</button></div>` : '';
   $('#v-hoje').innerHTML = head('Treino') + weekStrip() + `<div class="duo">${hero}<div>${list}
    <h2>Próximos treinos</h2><div class="card rows">${prox.map(d => `<button class="chk" data-a="dia" data-v="${d}"><span>${W[wkey(d)].n}<small>${cap(fmt(d,{weekday:'long',day:'numeric',month:'short'}))}</small></span><span class="mut">${W[wkey(d)].t.split(',')[0]}</span></button>`).join('')}</div>
@@ -304,10 +310,10 @@ const day = fn => Store.edit(cur, fn), wk = fn => day(v => { v.w ??= {}; v.w.key
 const toEnd = () => { $('#ficha').close(); if (tab !== 'hoje') location.hash = 'hoje'; $('#fim')?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); };
 const A = {
   dia: v => { cur = v === 'hoje' ? today() : v; render(); }, sem: v => { cur = add(cur, +v); render(); },
-  comecar() { if (cur === today()) wk(w => w.ini ??= Date.now()); const s = slots(cur).find(s => nOk(s,cur) < s[1]); render(); if (s) openF({slot:s[0]}); },
+  comecar() { if (cur === today() && !tarde(cur)) wk(w => w.ini ??= Date.now()); const s = slots(cur).find(s => nOk(s,cur) < s[1]); render(); if (s) openF({slot:s[0]}); },
   abrir: v => openF({slot:v}), info: v => openF({id:v}), fechar: () => $('#ficha').close(), irfim: toEnd,
   ir(v) { const S = slots(cur), i = S.findIndex(s => s[0] === ficha.slot) + +v; if (S[i]) openF({slot:S[i][0]}, +v); },
-  serie(v) { const s = slots(cur).find(x => x[0] === ficha.slot), on = !setsOf(s,cur)[v].ok; mark(ficha.slot, +v, on); render(); if (on && Store.ready) { const [a,b] = count(cur); a < b ? rest(s[5].pausa) : stopRest(); } },
+  serie(v) { const s = slots(cur).find(x => x[0] === ficha.slot), on = !setsOf(s,cur)[v].ok; mark(ficha.slot, +v, on); render(); if (on && Store.ready && !tarde(cur)) { const [a,b] = count(cur); a < b ? rest(s[5].pausa) : stopRest(); } },
   tudo(v) { const s = slots(cur).find(x => x[0] === v), on = nOk(s,cur) < s[1]; for (let i = 0; i < s[1]; i++) if (!!setsOf(s,cur)[i].ok !== on) mark(v, i, on); render(); },
   trocar(v) { slotEdit(ficha.slot, e => { if (e.id !== v) { e.old = {...e.old, [e.id]: e.sets}; e.id = v; e.sets = e.old[v] || e.sets.map(() => ({})); } }); const y = $('#ficha').scrollTop; vFicha(); render(); $('#ficha').scrollTop = y > 300 ? 0 : y; surgir([...$('#ficha-in').children].slice(1, 3), '0 4px', 240, 30); },
   ampliar: (_, b) => { b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true'); [...b.children].forEach((e, i) => mover(e, {opacity: .4, scale: .98}, 260, {delay: i*40})); },
@@ -319,9 +325,10 @@ const A = {
   async enviar() { try { await Copia.enviar(); pintarCopia('Cópia enviada.'); } catch (e) { if (e.name !== 'AbortError') pintarCopia('Não foi possível enviar. Use “Baixar arquivo”.', true); } },
   escolher() { $('#arq').click(); }, desistir() { copia = null; pintarCopia(); },
   restaurar() { const n = Object.keys(copia.days).length, ok = Store.juntar(copia.days, copia.cfg); copia = null; recado = ok ? {t: `Pronto: ${nDias(n)} de volta.`} : {t: 'A cópia não coube na memória do aparelho. Libere espaço e tente de novo.', erro: true}; render(); $('#b-escolher').focus({preventScroll:true}); $('#copia').scrollIntoView({block:'nearest'}); },
+  depois() { wk(w => { if (w.depois) delete w.depois; else w.depois = true; }); if (tarde(cur)) stopRest(); render(); },
   curto() { wk(w => w.curto = !w.curto); render(); }, bike() { wk(w => w.bike = !w.bike); render(); }, alerta() { wk(w => w.alerta = !w.alerta); render(); },
   dor(v) { wk(w => { if (w.dor === +v) delete w.dor; else w.dor = +v; }); render(); }, dorac(v) { day(x => { if (x.dorAc === +v) delete x.dorAc; else x.dorAc = +v; }); render(); },
-  concluir() { wk(w => { w.done = !w.done; if (w.done && w.ini) w.fim ??= Date.now(); else delete w.fim; }); stopRest(); render(); },
+  concluir() { wk(w => { w.done = !w.done; if (w.done && w.ini && !w.depois) w.fim ??= Date.now(); else delete w.fim; }); stopRest(); render(); },
   hab(v) { day(x => { x.h ??= {}; x.h[v] = !x.h[v]; }); render(); }, pausa(v) { day(x => { x.h ??= {}; x.h.pausas = Math.max(0, (x.h.pausas||0) + +v); }); render(); },
   grupo(v) { libG = v; const x = $('.scroll').scrollLeft; vPlano(); $('.scroll').scrollLeft = x; },
   carr(v, b) { const c = b.closest('.dicas').querySelector('.carr'); c.scrollBy({left: v*(c.firstElementChild.offsetWidth + 12), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); },
@@ -332,6 +339,8 @@ const FREE = ['ampliar','dia','sem','abrir','info','fechar','irfim','ir','descan
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (!Store.ready && !FREE.includes(b.dataset.a)) return status('Carregando seus registros…'); A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('input', e => { const k = e.target.dataset.i, x = e.target.value.trim(); if (!k) return;
   if (k === 'kg' || k === 'r') { slotEdit(ficha.slot, v => v.sets[+e.target.dataset.n][k] = x); if (k === 'kg') { const n = $('#kg' + (+e.target.dataset.n+1)); if (n) n.placeholder = x; } }
+  else if (k === 'min') { const n = /^\d+$/.test(x) ? +x : 0, ok = !x || (n >= 1 && n <= 600), out = $('#m-min'), r = $('#relogio');
+    wk(w => { if (x && ok) w.min = n; else delete w.min; }); e.target.setAttribute('aria-invalid', !ok); out.className = ok ? '' : 'erro'; out.textContent = ok ? '' : 'Use um número entre 1 e 600.'; const t = clock(Store.day(cur).w); r.textContent = t; r.hidden = !t; }
   else if (k === 'nota') wk(w => w.nota = e.target.value); else if (k === 'in' || k === 'out') { day(v => { v.s ??= {}; v.s[k] = x; }); const s = sleepH(cur); if (s !== null) $('#hsono').firstChild.textContent = `${Math.floor(s)}h${pad(Math.round(s%1*60))} `; }
   else day(v => v[k] = k === 'passos' ? x.replace(/\D/g,'') : x); });
 document.addEventListener('change', e => { const t = e.target, k = t.dataset.c; if (k === 'treino') { day(v => { const w = v.w || {}, old = {...w.old, [w.key ?? wkey(cur)]: w.ex || {}}; v.w = {...w, key:t.value, old, ex: old[t.value] || {}}; }); render(); } if (k === 'chart') { chartEx = t.value; draw(); } if (k === 'cfg') salvarCampo(t); if (t.id === 'arq') lerCopia(t.files[0]); });
