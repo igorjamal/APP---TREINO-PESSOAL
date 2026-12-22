@@ -10,9 +10,15 @@
 <title>Meu plano de treino</title>
 <meta name="claude:search" content="App pessoal de treino upper/lower em português, com quatro treinos por semana, fotos de cada exercício, trocas seguras e boas práticas. A pessoa marca séries, registra carga e repetições, usa cronômetro de descanso, acompanha sono, alimentação e passos e vê o progresso da semana. Visual creme e café, minimalista, com navegação em pílula. Também: diário de treino, ficha de academia, workout tracker, habit tracker.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&display=swap">
-<script>try { const t = localStorage.getItem('plano-treino-tema'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+<script>try { const t = localStorage.getItem('plano-treino-tema'); if (t) document.documentElement.dataset.theme = t; } catch {}
+// Primeira vez neste aparelho: a tela de entrada vem antes do app, sem piscar o app por baixo.
+try { if (!JSON.parse(localStorage.getItem('plano-treino-nuvem'))?.dono && !sessionStorage.getItem('plano-treino-sem-conta')) document.documentElement.classList.add('porta'); } catch {}</script>
 <link rel="stylesheet" href="app.css">
 </head><body>
+<section id="entrada" aria-labelledby="t-entrada"><img src="img/hero-u1.webp" alt=""><div class="dentro">
+ <h1 id="t-entrada">Seu treino, em qualquer aparelho</h1><p>Entre para ver tudo o que você já registrou.</p>
+ <div class="card"><form id="f-entrada" class="fin"><label class="fld">E-mail<input type="email" autocomplete="username" autocapitalize="none" required></label><label class="fld">Senha<input type="password" autocomplete="current-password" required aria-describedby="m-entrada"></label><button class="btn pri wide">Entrar</button></form><output id="m-entrada" class="erro"></output></div>
+ <button class="sem" data-a="semconta">Entrar sem conta</button><small>Sem conta, os treinos ficam só neste aparelho.</small></div></section>
 <div id="aviso" role="status" hidden></div>
 <main>
  <section id="v-hoje" class="view"></section>

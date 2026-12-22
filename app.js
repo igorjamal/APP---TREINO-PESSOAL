@@ -367,9 +367,11 @@ function vConta() {
 }
 function pintarConta() { const c = $('#conta'); if (!c || (c.querySelector('form') && !Nuvem.email && !erroConta && Nuvem.situacao !== 'sessao')) return; const f = document.activeElement?.id; if (f === 'n-email' || f === 'n-senha') { if (!Nuvem.email) { $('#m-conta').textContent = erroConta; return; } } c.innerHTML = vConta(); if (f) document.getElementById(f)?.focus({preventScroll:true}); }
 const FALHAS = {rede: 'Sem conexão com a conta agora. Tente de novo em instantes.', dono: 'Os registros deste aparelho são de outra conta. Entre com ela.', cheio: 'A memória do aparelho está cheia. Libere espaço e tente de novo.'};
-document.addEventListener('submit', async e => { if (e.target.id !== 'f-conta') return; e.preventDefault(); const b = e.target.querySelector('button'), out = $('#m-conta'); erroConta = ''; out.textContent = ''; b.disabled = true; b.textContent = 'Entrando…';
-  try { await Nuvem.entrar($('#n-email').value.trim(), $('#n-senha').value); const c = $('#conta'); if (c) { c.innerHTML = vConta(); $('#t-conta').focus({preventScroll:true}); } if (tab === 'perfil') render(); }
-  catch (x) { erroConta = FALHAS[x.tipo] || (x.status === 400 ? 'E-mail ou senha não conferem.' : 'Não consegui entrar. Tente de novo.'); $('#m-conta').textContent = erroConta; b.disabled = false; b.textContent = 'Entrar'; } });
+const PORTA = document.documentElement.classList; if (!Nuvem.existe) PORTA.remove('porta');
+function abrirApp() { PORTA.remove('porta'); wait = false; route(); entrar(); }
+document.addEventListener('submit', async e => { const f = e.target, naPorta = f.id === 'f-entrada'; if (!naPorta && f.id !== 'f-conta') return; e.preventDefault(); const b = f.querySelector('button'), out = $(naPorta ? '#m-entrada' : '#m-conta'); erroConta = ''; out.textContent = ''; b.disabled = true; b.textContent = 'Entrando…';
+  try { await Nuvem.entrar(f.querySelector('[type=email]').value.trim(), f.querySelector('[type=password]').value); if (naPorta) { f.reset(); document.activeElement?.blur(); return abrirApp(); } const c = $('#conta'); if (c) { c.innerHTML = vConta(); $('#t-conta').focus({preventScroll:true}); } if (tab === 'perfil') render(); }
+  catch (x) { erroConta = FALHAS[x.tipo] || (x.status === 400 ? 'E-mail ou senha não conferem.' : 'Não consegui entrar. Tente de novo.'); $(naPorta ? '#m-entrada' : '#m-conta').textContent = erroConta; if (naPorta) erroConta = ''; b.disabled = false; b.textContent = 'Entrar'; } });
 let copia = null, recado = null; // cópia lida à espera do sim; última mensagem do cartão
 const nDias = n => n === 1 ? '1 dia registrado' : `${n} dias registrados`;
 function vCopia() {
@@ -430,7 +432,7 @@ const A = {
   async enviar() { try { await Copia.enviar(); pintarCopia('Cópia enviada.'); } catch (e) { if (e.name !== 'AbortError') pintarCopia('Não foi possível enviar. Use “Baixar arquivo”.', true); } },
   escolher() { $('#arq').click(); }, desistir() { copia = null; pintarCopia(); },
   restaurar() { const n = Object.keys(copia.days).length, ok = Store.juntar(copia.days, copia.cfg); copia = null; recado = ok ? {t: `Pronto: ${nDias(n)} de volta.`} : {t: 'A cópia não coube na memória do aparelho. Libere espaço e tente de novo.', erro: true}; render(); $('#b-escolher').focus({preventScroll:true}); $('#copia').scrollIntoView({block:'nearest'}); },
-  atualizar() { location.reload(); }, sincronizar() { Nuvem.sincronizar(); }, async sair() { erroConta = ''; const p = Nuvem.sair(); render(); $('#t-conta')?.focus({preventScroll:true}); await p; },
+  atualizar() { location.reload(); }, semconta() { try { sessionStorage.setItem('plano-treino-sem-conta', '1'); } catch {} abrirApp(); }, sincronizar() { Nuvem.sincronizar(); }, async sair() { erroConta = ''; const p = Nuvem.sair(); render(); $('#t-conta')?.focus({preventScroll:true}); await p; },
   depois() { wk(w => { if (w.depois) delete w.depois; else w.depois = true; }); if (tarde(cur)) stopRest(); render(); },
   curto() { wk(w => w.curto = !w.curto); render(); }, bike() { wk(w => w.bike = !w.bike); render(); }, alerta() { wk(w => w.alerta = !w.alerta); render(); },
   dor(v) { wk(w => { if (w.dor === +v) delete w.dor; else w.dor = +v; }); render(); }, dorac(v) { day(x => { if (x.dorAc === +v) delete x.dorAc; else x.dorAc = +v; }); render(); },
