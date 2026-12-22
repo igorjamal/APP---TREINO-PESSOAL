@@ -1,23 +1,25 @@
 // Cópia de segurança: um arquivo com todos os dias e a configuração.
 // Ao ler, só passa o que o formato do app conhece; o resto do arquivo é ignorado.
 const Copia = (() => {
+  let novos = {}; // exercícios criados que vêm no arquivo
   const APP = 'plano-de-treino', QUANDO = 'plano-treino-copia';
   const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : null;
   const data = s => { if (!/^\d{4}-\d\d-\d\d$/.test(s)) return false; const d = new Date(s + 'T12:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === s; };
   const texto = max => v => typeof v === 'string' || Number.isFinite(v) ? String(v).slice(0, max) : undefined;
   const faixa = (a, b) => v => Number.isFinite(v) && v >= a && v <= b ? v : undefined;
   const bool = v => typeof v === 'boolean' ? v : undefined, hora = v => /^\d\d:\d\d$/.test(v) ? v : undefined;
-  const exId = v => typeof v === 'string' && Object.hasOwn(E, v) ? v : undefined, treino = v => v === '' || Object.hasOwn(W, v) ? v : undefined;
+  const exId = v => typeof v === 'string' && (Object.hasOwn(E, v) || Object.hasOwn(novos, v)) ? v : undefined, treino = v => v === '' || Object.hasOwn(W, v) ? v : undefined;
   const forma = f => o => { if (!obj(o)) return; const r = {}; for (const k in f) { const v = Object.hasOwn(o, k) ? f[k](o[k]) : undefined; if (v !== undefined) r[k] = v; } return r; };
   const mapa = (chave, f) => o => { if (!obj(o)) return; const r = {}; for (const [k, x] of Object.entries(o)) { const v = k !== '__proto__' && chave(k) ? f(x) : undefined; if (v !== undefined) r[k] = v; } return r; };
   const serie = forma({kg: texto(12), r: texto(12), ok: bool});
   const series = v => Array.isArray(v) ? v.slice(0, 20).map(s => serie(s) || {}) : undefined;
   const exs = mapa(k => k.length < 40, o => { const e = forma({id: exId, sets: series, old: mapa(k => exId(k), series)})(o); return e?.id && e.sets ? e : undefined; });
   const dia = forma({
-    w: forma({key: treino, curto: bool, ini: faixa(0, 1e14), fim: faixa(0, 1e14), min: faixa(1, 600), depois: bool, done: bool, bike: bool, dor: faixa(0, 10), alerta: bool, nota: texto(5000), ex: exs, old: mapa(k => treino(k) !== undefined, exs)}),
+    w: forma({key: treino, curto: bool, ini: faixa(0, 1e14), fim: faixa(0, 1e14), min: faixa(1, 600), depois: bool, done: bool, esf: faixa(1, 4), mais: v => Array.isArray(v) ? v.filter(x => /^x\d{1,3}$/.test(x)).slice(0, 30) : undefined, bike: bool, dor: faixa(0, 10), alerta: bool, nota: texto(5000), ex: exs, old: mapa(k => treino(k) !== undefined, exs)}),
     s: forma({in: hora, out: hora}), h: mapa(k => k.length < 40, v => bool(v) ?? faixa(0, 99)(v)),
     passos: texto(12), peso: texto(12), dorAc: faixa(0, 10)});
-  const config = forma({nome: texto(40), inicio: v => data(v) ? v : undefined, passos: faixa(500, 1e5), sono: faixa(3, 14),
+  const meus = mapa(k => /^meu_[a-z0-9]{1,20}$/.test(k), o => { const e = forma({n: texto(40), g: v => Object.values(E).some(x => x.g === v) ? v : undefined})(o); return e?.n && e.g ? e : undefined; });
+  const config = forma({nome: texto(40), meus, inicio: v => data(v) ? v : undefined, passos: faixa(500, 1e5), sono: faixa(3, 14),
     pesoIni: v => v === null ? v : faixa(30, 300)(v), pesoMeta: v => v === null ? v : faixa(30, 300)(v)});
   const hoje = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
   const arquivo = (ext, type) => new File([JSON.stringify({app: APP, versao: 1, criado: hoje(), days: Store.days, cfg: Store.cfg})], `treino-copia-${hoje()}.${ext}`, {type});
@@ -31,7 +33,7 @@ const Copia = (() => {
     ler(txt) {
       let o; try { o = JSON.parse(txt); } catch {}
       if (obj(o)?.app !== APP || o.versao !== 1 || !obj(o.days) || !obj(o.cfg)) return null;
-      const days = {}; let fora = 0;
+      const days = {}; let fora = 0; novos = meus(o.cfg.meus) || {};
       for (const [d, x] of Object.entries(o.days)) { const v = data(d) && dia(x); if (v) days[d] = {d, ...v}; else fora++; }
       return {days, cfg: config(o.cfg), criado: data(o.criado) ? o.criado : null, fora};
     }};

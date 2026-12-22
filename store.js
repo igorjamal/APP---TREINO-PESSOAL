@@ -56,7 +56,7 @@ const Store = (() => {
     day: d => days[d] || {d},
     edit(d, fn) { if (!ready) return false; const v = days[d] || (days[d] = {d}); fn(v); queue(d); return true; },
     // Restaura uma cópia: os dias dela substituem os iguais; os outros ficam. Falso se não coube no aparelho.
-    juntar(ds, c) { if (!ready) return false; const antes = {days: {...days}, cfg: {...cfg}}; Object.assign(days, ds); Object.assign(cfg, c); if (db) { Object.keys(ds).forEach(queue); queue('config'); return true; }
+    juntar(ds, c) { if (!ready) return false; if (c.meus) c = {...c, meus: {...cfg.meus, ...c.meus}}; const antes = {days: {...days}, cfg: {...cfg}}; Object.assign(days, ds); Object.assign(cfg, c); if (db) { Object.keys(ds).forEach(queue); queue('config'); return true; }
       local(); try { if (same(JSON.parse(localStorage.getItem(KEY)), {days, cfg})) return true; } catch {}
       Object.keys(ds).forEach(d => delete days[d]); Object.assign(days, antes.days); cfg = antes.cfg; return false; },
     setCfg(o) { if (!ready) return; Object.assign(cfg, o); queue('config'); } };
