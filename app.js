@@ -259,7 +259,25 @@ function vPerfil() {
    <div class="campo"><span>Peso atual<small style="display:block">${at ? `${num(at[1])} kg em ${fmt(at[0],{day:'numeric',month:'short'})}` : 'Nenhum registro ainda'}</small></span><a href="#rotina" data-a="pesar">Registrar</a></div>${CAMPOS.corpo.map(campo).join('')}</div></div>
   <div class="card"><h3>Metas</h3><div class="rows" style="padding:0;margin-top:8px">${CAMPOS.metas.map(campo).join('')}<div class="campo"><label for="c-inicio">Início do plano<small>define a semana e a fase</small></label><input id="c-inicio" data-c="cfg" data-n="inicio" type="date" aria-describedby="m-inicio" value="${esc(c.inicio)}"><output id="m-inicio"></output></div></div></div>
   <div class="card all"><h3>Preferências</h3><p style="margin-top:16px" id="r-tema">Aparência</p><div class="seg" role="group" aria-labelledby="r-tema">${[['','Auto'],['light','Clara'],['dark','Escura']].map(([v,n]) => `<button id="tema-${v}" data-a="tema" data-v="${v}" aria-pressed="${v===t}">${n}</button>`).join('')}</div>
-   <button class="chk" id="aviso-descanso" data-a="aviso" role="checkbox" aria-checked="${Alerta.ligado}"><span>Avisar o fim do descanso com a tela bloqueada<small>Se você ouve música no treino, o aviso pode pausá-la</small></span><span class="tick" aria-checked="${Alerta.ligado}">${I.ok}</span></button></div></div>`;
+   <button class="chk" id="aviso-descanso" data-a="aviso" role="checkbox" aria-checked="${Alerta.ligado}"><span>Avisar o fim do descanso com a tela bloqueada<small>Se você ouve música no treino, o aviso pode pausá-la</small></span><span class="tick" aria-checked="${Alerta.ligado}">${I.ok}</span></button></div>
+  <div class="card all" id="copia">${vCopia()}</div></div>`;
+}
+let copia = null, recado = null; // cópia lida à espera do sim; última mensagem do cartão
+const nDias = n => n === 1 ? '1 dia registrado' : `${n} dias registrados`;
+function vCopia() {
+  const u = Copia.ultima, r = `<output id="m-copia" class="${recado?.erro ? 'erro' : ''}">${esc(recado?.t)}</output>`;
+  if (copia) { const ds = Object.keys(copia.days), n = ds.filter(d => Store.days[d]).length;
+    return `<h3 id="t-copia" tabindex="-1">Restaurar esta cópia?</h3><p>${copia.criado ? `Feita em ${fmt(copia.criado, {day:'numeric', month:'long', year:'numeric'})}, com ` : 'Tem '}${nDias(ds.length)}.</p>
+    <p class="mut">${n ? `${n === 1 ? '1 dia que já está' : `${n} dias que já estão`} neste aparelho ${n === 1 ? 'será trocado' : 'serão trocados'} pela versão da cópia. Os outros dias continuam.` : 'Nada do que está neste aparelho será apagado.'} Nome, metas e início do plano passam a ser os da cópia.${copia.fora ? ` ${copia.fora === 1 ? '1 dia do arquivo está ilegível e ficará' : `${copia.fora} dias do arquivo estão ilegíveis e ficarão`} de fora.` : ''}</p>
+    <div class="botoes"><button class="btn pri" data-a="restaurar">Restaurar</button><button class="btn" data-a="desistir">Cancelar</button></div>`; }
+  return `<h3>Cópia de segurança</h3><p>Seus registros ficam só neste aparelho. Guarde uma cópia fora dele de tempos em tempos.</p><p class="mut">${u ? `Última cópia em ${fmt(u, {day:'numeric', month:'long'})}` : 'Nenhuma cópia feita ainda'}</p>
+    <div class="botoes">${Copia.envia ? '<button class="btn pri" data-a="enviar">Enviar cópia</button>' : ''}<button class="btn ${Copia.envia ? '' : 'pri'}" data-a="baixar">Baixar arquivo</button><button class="btn" data-a="escolher" id="b-escolher">Restaurar</button></div><input type="file" id="arq" aria-label="Arquivo da cópia" hidden>${r}`;
+}
+function pintarCopia(t, erro) { recado = t ? {t, erro} : null; const c = $('#copia'); if (!c) return; const era = !!c.querySelector('#t-copia'); c.innerHTML = vCopia(); if (!!copia !== era) { surgir([...c.children], '0 4px', 240, 30); (copia ? $('#t-copia') : $('#b-escolher')).focus({preventScroll:true}); c.scrollIntoView({block:'nearest'}); } }
+async function lerCopia(f) {
+  if (!f) return;
+  let c = null; try { if (f.size < 2e7) c = Copia.ler(await f.text()); } catch {}
+  copia = c; c ? pintarCopia() : pintarCopia('Este arquivo não é uma cópia do app. Escolha o que começa com “treino-copia”.', true);
 }
 function salvarCampo(el) {
   const k = el.dataset.n, out = $('#m-' + k), txt = el.value.trim(), f = Object.values(CAMPOS).flat().find(x => x[0] === k);
@@ -281,7 +299,7 @@ function render() { const f = document.activeElement?.id, v = $('#v-' + tab), an
   if (antes && visto.cur !== cur) surgir(blocos(v).filter(e => !e.matches('.top,.week,.periodo')), `${cur > visto.cur ? 12 : -12}px 0`, 260, 30); else if (antes) comparar(v, antes);
   visto = {tab, cur};
   if (ficha?.slot && $('#ficha').open) { if (slots(cur).some(s => s[0] === ficha.slot)) vSets(); else $('#ficha').close(); } if (f) document.getElementById(f)?.focus({preventScroll:true}); }
-function route() { const h = location.hash.slice(1), era = visto.tab; tab = V[h] ? h : 'hoje'; const i = ['hoje','rotina','progresso','plano'].indexOf(tab); $('nav').classList.toggle('fora', i < 0); if (i >= 0) $('nav').style.setProperty('--i', i); $$('.view').forEach(v => v.hidden = v.id !== 'v-'+tab); $$('nav a').forEach(a => a.hash === '#'+tab ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current')); render(); scrollTo(0,0); if (era !== tab) entrar(); }
+function route() { copia = recado = null; const h = location.hash.slice(1), era = visto.tab; tab = V[h] ? h : 'hoje'; const i = ['hoje','rotina','progresso','plano'].indexOf(tab); $('nav').classList.toggle('fora', i < 0); if (i >= 0) $('nav').style.setProperty('--i', i); $$('.view').forEach(v => v.hidden = v.id !== 'v-'+tab); $$('nav a').forEach(a => a.hash === '#'+tab ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current')); render(); scrollTo(0,0); if (era !== tab) entrar(); }
 const day = fn => Store.edit(cur, fn), wk = fn => day(v => { v.w ??= {}; v.w.key ??= wkey(cur); fn(v.w); });
 const toEnd = () => { $('#ficha').close(); if (tab !== 'hoje') location.hash = 'hoje'; $('#fim')?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); };
 const A = {
@@ -297,6 +315,10 @@ const A = {
   aviso() { Alerta.alternar(); render(); },
   tema(v) { try { v ? localStorage.setItem(TEMA, v) : localStorage.removeItem(TEMA); } catch {} const troca = () => { if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; pintarBarra(); render(); }; document.startViewTransition && !calmo.matches ? document.startViewTransition(troca) : troca(); },
   pesar() { cur = today(); setTimeout(() => $('#peso')?.focus(), 50); },
+  baixar() { Copia.baixar(); pintarCopia('Arquivo gerado. Procure na pasta Downloads.'); },
+  async enviar() { try { await Copia.enviar(); pintarCopia('Cópia enviada.'); } catch (e) { if (e.name !== 'AbortError') pintarCopia('Não foi possível enviar. Use “Baixar arquivo”.', true); } },
+  escolher() { $('#arq').click(); }, desistir() { copia = null; pintarCopia(); },
+  restaurar() { const n = Object.keys(copia.days).length, ok = Store.juntar(copia.days, copia.cfg); copia = null; recado = ok ? {t: `Pronto: ${nDias(n)} de volta.`} : {t: 'A cópia não coube na memória do aparelho. Libere espaço e tente de novo.', erro: true}; render(); $('#b-escolher').focus({preventScroll:true}); $('#copia').scrollIntoView({block:'nearest'}); },
   curto() { wk(w => w.curto = !w.curto); render(); }, bike() { wk(w => w.bike = !w.bike); render(); }, alerta() { wk(w => w.alerta = !w.alerta); render(); },
   dor(v) { wk(w => { if (w.dor === +v) delete w.dor; else w.dor = +v; }); render(); }, dorac(v) { day(x => { if (x.dorAc === +v) delete x.dorAc; else x.dorAc = +v; }); render(); },
   concluir() { wk(w => { w.done = !w.done; if (w.done && w.ini) w.fim ??= Date.now(); else delete w.fim; }); stopRest(); render(); },
@@ -306,13 +328,13 @@ const A = {
   verw(v) { const d = week(today()).find(d => wkey(d) === v); if (d) cur = d; location.hash = 'hoje'; },
   async copiar(_, b) { const r = resumo(), n = (x, u, k) => x === null ? 'sem registro' : num(x,k)+u, P = pesos().pop(); const t = `Check-in ${fmt(r.D[0],{day:'numeric',month:'numeric'})} a ${fmt(r.D[6],{day:'numeric',month:'numeric'})}\nTreinos: ${r.tr} de 4\nSono médio: ${n(r.sono,' h')}\nDor lombar média: ${n(r.dor,' de 10')}\nPassos por dia: ${n(r.passos,'',0)}\nPeso: ${P?num(P[1])+' kg':'sem registro'}\nHábitos: ${r.hab} de 49\n` + r.D.filter(d => Store.day(d).w?.nota).map(d => `${fmt(d,{weekday:'short'})}: ${Store.day(d).w.nota}`).join('\n'); try { await navigator.clipboard.writeText(t); b.textContent = 'Copiado'; } catch { b.textContent = 'Não foi possível copiar'; } }
 };
-const FREE = ['ampliar','dia','sem','abrir','info','fechar','irfim','ir','descanso','maisr','pular','grupo','verw','copiar','aviso','carr','tema','pesar'];
+const FREE = ['ampliar','dia','sem','abrir','info','fechar','irfim','ir','descanso','maisr','pular','grupo','verw','copiar','aviso','carr','tema','pesar','escolher','desistir'];
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (!Store.ready && !FREE.includes(b.dataset.a)) return status('Carregando seus registros…'); A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('input', e => { const k = e.target.dataset.i, x = e.target.value.trim(); if (!k) return;
   if (k === 'kg' || k === 'r') { slotEdit(ficha.slot, v => v.sets[+e.target.dataset.n][k] = x); if (k === 'kg') { const n = $('#kg' + (+e.target.dataset.n+1)); if (n) n.placeholder = x; } }
   else if (k === 'nota') wk(w => w.nota = e.target.value); else if (k === 'in' || k === 'out') { day(v => { v.s ??= {}; v.s[k] = x; }); const s = sleepH(cur); if (s !== null) $('#hsono').firstChild.textContent = `${Math.floor(s)}h${pad(Math.round(s%1*60))} `; }
   else day(v => v[k] = k === 'passos' ? x.replace(/\D/g,'') : x); });
-document.addEventListener('change', e => { const t = e.target, k = t.dataset.c; if (k === 'treino') { day(v => { const w = v.w || {}, old = {...w.old, [w.key ?? wkey(cur)]: w.ex || {}}; v.w = {...w, key:t.value, old, ex: old[t.value] || {}}; }); render(); } if (k === 'chart') { chartEx = t.value; draw(); } if (k === 'cfg') salvarCampo(t); });
+document.addEventListener('change', e => { const t = e.target, k = t.dataset.c; if (k === 'treino') { day(v => { const w = v.w || {}, old = {...w.old, [w.key ?? wkey(cur)]: w.ex || {}}; v.w = {...w, key:t.value, old, ex: old[t.value] || {}}; }); render(); } if (k === 'chart') { chartEx = t.value; draw(); } if (k === 'cfg') salvarCampo(t); if (t.id === 'arq') lerCopia(t.files[0]); });
 $('#ficha').addEventListener('close', () => { ficha = null; });
 $('#ficha').addEventListener('click', e => { if (e.target.id === 'ficha') e.target.close(); });
 const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);

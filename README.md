@@ -4,6 +4,7 @@ App estático (HTML, CSS e JS puros, sem build). Abra `index.html` com um servid
 
 - `data.js`: exercícios (`E`), treinos (`W`), agenda e lista de evitar. Mude o plano aqui.
 - `store.js`: persistência. No claude.ai usa `claude.use('db')`; fora dele, `localStorage`. Para virar app próprio, troque só este arquivo.
+- `copia.js`: cópia de segurança (gera o arquivo e valida o que é restaurado). Campo novo no documento do dia? Inclua-o também aqui, senão ele se perde ao restaurar.
 - `alerta.js`: aviso de fim do descanso.
 - `sw.js`, `manifest.webmanifest`, `icons/`: instalação e uso offline.
 - `app.js`: regras (faixas, sugestão de carga, semana do programa), telas e eventos.
@@ -27,6 +28,8 @@ Cada descanso toca um áudio quase mudo com três bipes no fim, porque áudio co
 
 ## Seus registros
 Ficam no `localStorage` do aparelho, no mesmo formato. A configuração (`cfg`) ganhou só um campo opcional, `nome`. O tema escolhido fica em `plano-treino-tema`. Não há sincronização, e registros feitos no claude.ai não vêm junto.
+
+Em Perfil → Cópia de segurança dá para enviar ou baixar um arquivo com tudo e restaurar em qualquer aparelho. Ao restaurar, os dias da cópia substituem os de mesma data e os demais ficam.
 
 ## Próximos passos sugeridos
 1. Passos e sono vindos do celular. 2. Vídeos curtos no lugar dos pares de fotos.

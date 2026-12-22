@@ -1,13 +1,13 @@
 // Uso offline: guarda o app inteiro na instalação e responde pelo cache.
 // Mudou qualquer arquivo? Suba o número da versão, senão o celular continua com a cópia antiga.
-const VERSAO = 'treino-v2';
+const VERSAO = 'treino-v3';
 const FONTE = 'https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&display=swap';
 importScripts('data.js');
 
 const fotos = new Set(['u1', 'u2', 'l1', 'l2', 'off'].map(k => `img/hero-${k}.webp`));
 for (const [id, x] of Object.entries(E)) for (const i of [1, 2]) fotos.add(`img/${x.p || id}-${i}.webp`);
 for (const a of AVOID) fotos.add(`img/${a[0]}-1.webp`);
-const ARQUIVOS = ['./', 'app.css', 'data.js', 'store.js', 'alerta.js', 'app.js', 'manifest.webmanifest',
+const ARQUIVOS = ['./', 'app.css', 'data.js', 'store.js', 'copia.js', 'alerta.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...fotos];
 
 // A fonte vem do Google: se falhar, o app instala assim mesmo e usa a fonte do sistema.

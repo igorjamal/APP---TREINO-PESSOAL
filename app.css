@@ -55,6 +55,7 @@ nav a{position:relative;transition:color var(--medio) var(--troca),scale var(--r
 .campo{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 16px;padding:8px 0;min-height:64px}.campo label small{display:block}.campo input{width:144px;text-align:right}.campo #c-nome{width:176px}.campo a{color:var(--ink);min-height:48px;display:flex;align-items:center;font-weight:500;text-underline-offset:4px}
 .campo output{grid-column:1/-1;font-size:14px;color:var(--mut);text-align:right}.campo output:empty{display:none}.campo output.erro{color:var(--err)}input[aria-invalid=true]{outline:2px solid var(--err)}
 .seg{max-width:400px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin:8px 0}.seg button{min-height:44px;border-radius:8px;font-size:15px}.seg [aria-pressed=true]{background:var(--fill);color:var(--onfill)}
+.botoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#copia p{margin-top:8px}#copia output{display:block;margin-top:12px;font-size:14px;color:var(--mut)}#copia output:empty{display:none}#copia output.erro{color:var(--err)}#t-copia{outline:0}@media(max-width:480px){.botoes .btn{flex:1 1 40%;padding:0 12px}.botoes .pri{flex-basis:100%}}
 .periodo{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
 /* semana */
 .week{display:grid;grid-template-columns:repeat(7,1fr);padding:12px 8px;margin-bottom:16px}
