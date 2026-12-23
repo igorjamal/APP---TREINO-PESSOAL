@@ -1,6 +1,7 @@
 // Conteúdo do plano. E = exercícios, W = treinos.
 // Slot: [id, séries, repMin, repMax, opções (a 1ª é a padrão), extras]
-// extras: curto = entra na versão curta; faixa2 = 6–10 a partir da semana 7; un = unidade; livre = sem carga; pausa = descanso em segundos
+// extras: curto = entra na versão curta; faixa2 = 6–10 a partir da semana 7; un = unidade (começou com "s" = por tempo); livre = sem carga; pausa = descanso em segundos
+// Em E: p = usa a foto de outro; r = séries e faixa próprias [séries, mín, máx, extras], valem no lugar das do slot; k = 1 composto (core vem do grupo; o resto é isolado)
 const E = {
 supmaq:{n:'Supino reto na máquina',g:'Peito',c:['Ajuste o banco para a pegada ficar na linha do meio do peito.','Puxe as escápulas para trás e mantenha as costas no encosto.','Empurre sem travar o cotovelo e volte em 2 a 3 segundos.']},
 suphal:{n:'Supino reto com halteres',g:'Peito',c:['Pés firmes no chão e escápulas encaixadas no banco.','Desça com o cotovelo a cerca de 45° do tronco.','Suba juntando os halteres sem bater um no outro.'],b:'Não arqueie a lombar para vencer a carga. Para pegar e guardar os halteres, apoie-os nas coxas.'},
@@ -36,10 +37,10 @@ rosca45:{n:'Rosca no banco a 45°',g:'Bíceps',c:['Costas no banco, braços pend
 bayes:{n:'Bayesian curl',g:'Bíceps',c:['De costas para a polia baixa, um passo à frente.','Comece com o braço atrás do corpo.','Dobre o cotovelo sem deixar o ombro ir à frente.'],b:'Tronco firme e vertical. Um pé à frente ajuda no equilíbrio.'},
 frances:{n:'Tríceps francês na polia',g:'Tríceps',c:['Corda acima da cabeça, cotovelos apontando para a frente.','Estique sem abrir os cotovelos.','Volte até sentir alongar atrás do braço.'],b:'Segure o abdômen. Se a lombar arquear, reduza a carga ou sente.'},
 franhal:{n:'Tríceps francês unilateral',g:'Tríceps',c:['Sentado, halter leve acima da cabeça.','Desça atrás da cabeça com o cotovelo parado.','Suba até esticar.'],b:'Faça sentado com encosto.'},
-birddog:{n:'Bird dog',g:'Core',c:['Mãos sob os ombros, joelhos sob o quadril.','Estique o braço e a perna opostos até a linha do tronco.','Segure 3 a 5 segundos e troque de lado.'],b:'Não suba a perna além da linha do corpo. O quadril não gira.'},
-prancha:{n:'Prancha lateral',g:'Core',c:['Cotovelo embaixo do ombro.','Suba o quadril até formar uma linha reta.','Respire normalmente enquanto segura.'],b:'Se pesar, faça com os joelhos dobrados e apoiados.'},
-deadbug:{n:'Dead bug',g:'Core',c:['Deitado, braços para cima, joelhos a 90°.','Estique uma perna sem encostar no chão.','Solte o ar na descida e troque de lado.'],b:'A lombar fica em contato com o chão. Se descolar, desça menos a perna.'},
-pallof:{n:'Pallof press',g:'Core',c:['De lado para a polia, mãos na frente do peito.','Estique os braços e não deixe o tronco girar.','Segure 2 segundos e volte.'],b:'Treina a lombar a resistir ao giro. Carga leve.'},
+birddog:{n:'Bird dog',g:'Core',r:[2,8,8,{livre:1,un:'por lado',pausa:45}],c:['Mãos sob os ombros, joelhos sob o quadril.','Estique o braço e a perna opostos até a linha do tronco.','Segure 3 a 5 segundos e troque de lado.'],b:'Não suba a perna além da linha do corpo. O quadril não gira.'},
+prancha:{n:'Prancha lateral',g:'Core',r:[2,20,30,{livre:1,un:'s por lado',pausa:45}],c:['Cotovelo embaixo do ombro.','Suba o quadril até formar uma linha reta.','Respire normalmente enquanto segura.'],b:'Se pesar, faça com os joelhos dobrados e apoiados.'},
+deadbug:{n:'Dead bug',g:'Core',r:[2,8,8,{livre:1,un:'por lado',pausa:45}],c:['Deitado, braços para cima, joelhos a 90°.','Estique uma perna sem encostar no chão.','Solte o ar na descida e troque de lado.'],b:'A lombar fica em contato com o chão. Se descolar, desça menos a perna.'},
+pallof:{n:'Pallof press',g:'Core',r:[2,10,10,{un:'por lado',pausa:45}],c:['De lado para a polia, mãos na frente do peito.','Estique os braços e não deixe o tronco girar.','Segure 2 segundos e volte.'],b:'Treina a lombar a resistir ao giro. Carga leve.'},
 flexsent:{n:'Cadeira flexora',g:'Posterior',c:['Trave bem o apoio sobre as coxas.','Incline o tronco à frente com as costas retas.','Dobre os joelhos e volte devagar.'],b:'Incline a partir do quadril. As costas não arredondam.'},
 mesa:{n:'Mesa flexora',g:'Posterior',c:['Joelhos logo fora do banco.','Puxe o apoio em direção ao glúteo.','Desça em 3 segundos.'],b:'O quadril não sobe do banco. Se subir, a lombar está ajudando.'},
 flexpe:{n:'Flexora em pé',g:'Posterior',c:['Uma perna por vez, tronco apoiado.','Dobre o joelho sem mexer a coxa.','Controle a volta.']},
@@ -60,47 +61,142 @@ extensora:{n:'Cadeira extensora',g:'Quadríceps',c:['Joelho alinhado ao eixo da 
 extuni:{n:'Extensora unilateral',g:'Quadríceps',c:['Uma perna por vez, começando pela mais fraca.','Estique até o fim.','Faça as mesmas repetições dos dois lados.']},
 pantpe:{n:'Panturrilha em pé',g:'Panturrilha',c:['Ponta do pé no degrau.','Desça até alongar bem.','Suba e segure 1 segundo.'],b:'Se a máquina apoiar nos ombros, use pouca carga ou prefira a versão sentada.'},
 pantsent:{n:'Panturrilha sentada',g:'Panturrilha',c:['Apoio logo acima dos joelhos.','Desça o calcanhar até alongar.','Suba e segure 1 segundo.']},
-pantleg:{n:'Panturrilha no leg press',g:'Panturrilha',c:['Só a ponta dos pés na plataforma.','Joelhos quase esticados, sem travar.','Movimento completo e devagar.']}
+pantleg:{n:'Panturrilha no leg press',g:'Panturrilha',c:['Só a ponta dos pés na plataforma.','Joelhos quase esticados, sem travar.','Movimento completo e devagar.']},
+pranchaf:{n:'Prancha frontal',g:'Core',r:[2,20,40,{livre:1,un:'s',pausa:45}],c:['Cotovelos embaixo dos ombros, corpo em linha reta.','Aperte o glúteo e o abdômen.','Respire normalmente enquanto segura.'],b:'Se o quadril cair, pare ou apoie os joelhos.'},
+palloiso:{n:'Pallof isométrico',g:'Core',p:'pallof',r:[2,15,25,{livre:1,un:'s por lado',pausa:45}],c:['De lado para a polia, braços esticados à frente.','Segure sem deixar o tronco girar.','Carga leve e respiração solta.'],b:'Joelhos levemente dobrados ajudam a firmar.'},
+vacuo:{n:'Vácuo abdominal',g:'Core',r:[2,10,20,{livre:1,un:'s',pausa:30}],c:['Solte todo o ar.','Puxe o umbigo para dentro e segure.','Volte a respirar e repita.'],b:'Sem movimento da coluna. Boa opção em dias sensíveis.'},
+calcanhar:{n:'Toque nos calcanhares',g:'Core',r:[2,10,12,{livre:1,un:'por lado',pausa:45}],c:['Deitado, joelhos dobrados.','Tire só as escápulas do chão.','Alcance um calcanhar de cada vez.'],b:'Movimento curto. A lombar não sai do chão.'},
+absbola:{n:'Recolhimento na bola',g:'Core',r:[2,8,10,{livre:1,pausa:60}],c:['Mãos no chão, canelas na bola.','Traga os joelhos em direção ao peito.','Volte até o corpo ficar reto.'],b:'É o mais difícil do core. Deixe para quando segurar 40 s de prancha.'},
+flexao:{n:'Flexão de braço',g:'Peito',k:1,r:[2,6,12,{livre:1,pausa:90}],c:['Mãos um pouco além dos ombros.','Desça com o corpo em linha reta.','Suba empurrando o chão.'],b:'Se o quadril cair, use a versão inclinada.'},
+flexinc:{n:'Flexão inclinada',g:'Peito',k:1,r:[2,8,15,{livre:1,pausa:90}],c:['Mãos em um banco firme.','Desça o peito até perto do banco.','Quanto mais alto o apoio, mais fácil.']},
+suppolia:{n:'Supino na polia',g:'Peito',k:1,c:['Sentado, costas no encosto, polias na altura do peito.','Empurre à frente até quase esticar.','Volte devagar até alongar.']},
+supneutro:{n:'Supino com halteres, pegada neutra',g:'Peito',k:1,c:['Palmas viradas uma para a outra.','Desça com os cotovelos perto do corpo.','Suba sem travar.'],b:'Pegada mais confortável para o ombro. Costas inteiras no banco.'},
+pulldown:{n:'Pulldown com braços retos',g:'Costas',c:['Barra na altura do rosto, braços quase esticados.','Leve a barra até as coxas.','Volte sem dobrar os cotovelos.'],b:'Tronco parado, sem balançar.'},
+remalta:{n:'Remada alta na máquina',g:'Costas',k:1,c:['Peito no apoio, pegada acima da cabeça.','Puxe os cotovelos para baixo e para trás.','Volte até alongar.']},
+remiso:{n:'Remada articulada',g:'Costas',k:1,c:['Peito no apoio, pegada na altura do abdômen.','Puxe juntando as escápulas.','Volte devagar, sem soltar o peso.'],b:'O apoio tira a carga da lombar.'},
+facepull:{n:'Face pull',g:'Ombros',c:['Corda na altura do rosto.','Puxe em direção à testa, abrindo os cotovelos.','Segure 1 segundo e volte.']},
+cruinv:{n:'Crucifixo inverso na máquina',g:'Ombros',c:['Peito no encosto, braços à frente.','Abra até a linha dos ombros.','Volte devagar.']},
+desmaq:{n:'Desenvolvimento com encosto',g:'Ombros',k:1,c:['Costas inteiras no encosto.','Empurre para cima sem travar o cotovelo.','Desça até a altura do queixo.'],b:'Se a lombar arquear, reduza a carga.'},
+deshal:{n:'Desenvolvimento com halteres sentado',g:'Ombros',k:1,c:['Sentado com encosto, halteres na altura das orelhas.','Suba até quase esticar.','Desça em 2 a 3 segundos.'],b:'Sempre com encosto.'},
+roscahal:{n:'Rosca alternada com halteres',g:'Bíceps',c:['Cotovelo parado ao lado do corpo.','Suba um braço por vez, girando a palma para cima.','Desça devagar.'],b:'Se o tronco balançar, faça sentado.'},
+roscapolia:{n:'Rosca na polia',g:'Bíceps',c:['Polia baixa, cotovelos junto ao corpo.','Suba até o fim e aperte.','Volte sem soltar a tensão.']},
+martcorda:{n:'Rosca martelo com corda',g:'Bíceps',c:['Corda na polia baixa, palmas uma para a outra.','Suba sem mexer os cotovelos.','Desça devagar.']},
+concentra:{n:'Rosca concentrada',g:'Bíceps',c:['Sentado, cotovelo apoiado na parte interna da coxa.','Suba até o fim.','Desça até quase esticar.'],b:'Incline a partir do quadril, com as costas retas.'},
+trimaq:{n:'Tríceps na máquina',g:'Tríceps',c:['Cotovelos alinhados ao eixo da máquina.','Estique até o fim.','Volte devagar.']},
+paramaq:{n:'Paralela na máquina',g:'Tríceps',k:1,c:['Costas no encosto, cotovelos para trás.','Empurre para baixo até quase esticar.','Volte até sentir alongar.']},
+triuni:{n:'Tríceps unilateral na polia',g:'Tríceps',c:['Um braço por vez, cotovelo colado ao corpo.','Estique até o fim.','Volte até passar da horizontal.']},
+avanco:{n:'Avanço para trás',g:'Quadríceps',k:1,c:['Dê um passo para trás e desça reto.','O joelho de trás quase toca o chão.','Empurre com o pé da frente.'],b:'Comece sem peso. O tronco fica alto.'},
+subida:{n:'Subida no banco',g:'Quadríceps',k:1,c:['Pé inteiro no banco.','Suba usando só a perna de cima.','Desça com controle.'],b:'Banco baixo no começo.'},
+agabanco:{n:'Agachamento no banco com halteres',g:'Quadríceps',k:1,c:['Halteres ao lado do corpo, banco atrás.','Sente de leve, sem relaxar.','Suba empurrando o chão.'],b:'O banco limita a descida e protege a lombar.'},
+legjunto:{n:'Leg press com pés juntos',g:'Quadríceps',k:1,c:['Pés na largura do quadril.','Desça até onde o quadril fica colado no banco.','Suba sem travar os joelhos.'],b:'Se o quadril descolar, desça menos.'},
+sumo:{n:'Agachamento sumô com halter',g:'Adutores',k:1,c:['Pés afastados, pontas para fora.','Segure o halter entre as pernas.','Desça com o tronco alto.'],b:'Halter leve. Costas retas o tempo todo.'},
+flexbola:{n:'Flexão de pernas na bola',g:'Posterior',r:[2,8,12,{livre:1,pausa:90}],c:['Deitado, calcanhares na bola, quadril no alto.','Puxe a bola em direção ao glúteo.','Estique sem deixar o quadril cair.']},
+coice:{n:'Coice na polia',g:'Glúteos',c:['Caneleira na polia baixa, mãos no apoio.','Leve a perna para trás sem girar o quadril.','Aperte 1 segundo e volte.'],b:'Pare antes de a lombar arquear.'},
+ponteuni:{n:'Ponte de glúteo unilateral',g:'Glúteos',r:[2,8,12,{livre:1,un:'por lado',pausa:60}],c:['Deitado, um pé no chão e o outro no ar.','Suba o quadril sem girar.','Desça devagar.']},
+coicechao:{n:'Coice no chão',g:'Glúteos',r:[2,10,15,{livre:1,un:'por lado',pausa:60}],c:['Apoio nas mãos e nos joelhos.','Suba uma perna dobrada, empurrando o teto.','Volte sem encostar o joelho.'],b:'A perna sobe só até a linha do tronco.'},
+panthal:{n:'Panturrilha em pé com halteres',g:'Panturrilha',c:['Halteres ao lado do corpo.','Suba na ponta dos pés e segure 1 segundo.','Desça devagar.']}
 };
 const AVOID = [['xstiff','Stiff'],['xromano','Banco romano'],['xtbar','T-bar livre'],['xcurvada','Remada curvada com barra'],['xagacha','Agachamento livre pesado']];
+// Compostos entre os exercícios de sempre. A ordem padrão é core, composto, isolado.
+for (const id of ['supmaq','suphal','inchal','incsmith','incmaq','puxada','puxuni','puxtri','puxsup','rembaixa','helms','tbar','remuni','remmaq','leg','legbaixo','leguni','hack','smith','goblet','bulgaro','pelvica']) E[id].k = 1;
+const O = { // trocas de cada lugar
+  core:['birddog','deadbug','prancha','pranchaf','pallof','palloiso','vacuo','calcanhar','absbola'],
+  peito:['supmaq','suphal','supneutro','suppolia','flexao','flexinc'], inclinado:['inchal','incsmith','incmaq','flexinc'], cruc:['crumaq','cruhal','crupolia','polbaixo','cruxinc'],
+  puxada:['puxada','puxuni','puxtri','puxsup','remalta','pulldown'], remada:['rembaixa','remiso','remmaq','helms','tbar','remuni'], upback:['kelso','remmaq','facepull','cruinv'],
+  ombro:['desmaq','deshal'], lateral:['lateral','latpolia'], frontal:['frontal','frontinc','facepull','cruinv'],
+  biceps:['scott','scottmaq','spider','martelo','martcorda','concentra'], biceps2:['rosca45','bayes','roscahal','roscapolia'], triceps:['tripolia','tricorda','trimaq','triuni','paramaq'], triceps2:['frances','franhal','trimaq'],
+  agacha:['leg','hack','smith','legjunto','agabanco'], agacha2:['hack','goblet','legbaixo','agabanco'], uni:['bulgaro','leguni','avanco','subida'],
+  posterior:['flexsent','mesa','flexpe','flexbola'], gluteo:['pelvica','ponte','ponteuni','coice'], abdutor:['abdutora','abdpe','coicechao'], adutor:['adutora','adupolia','sumo'],
+  extensora:['extensora','extuni'], pant:['pantpe','pantsent','pantleg','panthal']};
+const op = (g, id) => [id, ...O[g].filter(x => x !== id)];
+const nucleo = (sid, id) => [sid, ...E[id].r.slice(0, 3), op('core', id), {...E[id].r[3], curto:1}];
+// Ordem de cada treino: core, compostos e depois isolados.
 const W = {
-u1:{n:'Upper 1',t:'Peito, costas e braços',o:'Peito primeiro. Costas com puxada aberta e remada. Bíceps encurtado.',s:[
- ['peito',2,5,9,['supmaq','suphal'],{curto:1,pausa:120}],
- ['peito2',2,5,9,['polbaixo','cruxinc'],{pausa:90}],
- ['puxada',2,5,9,['puxada','puxuni'],{curto:1,pausa:120}],
- ['remada',2,8,12,['rembaixa','helms','tbar','remuni'],{curto:1,pausa:120}],
- ['lateral',2,5,9,['lateral','latpolia'],{curto:1,pausa:90}],
- ['biceps',2,5,9,['scott','scottmaq','spider','martelo'],{pausa:90}],
- ['triceps',2,5,9,['tripolia','tricorda'],{pausa:90}]]},
-l1:{n:'Lower 1',t:'Core, posterior e glúteos',o:'Core para abrir. Depois posterior, adutores, leg press e glúteos.',s:[
- ['core1',2,8,8,['birddog'],{curto:1,livre:1,un:'por lado',pausa:45}],
- ['core2',2,20,30,['prancha'],{curto:1,livre:1,un:'s por lado',pausa:45}],
- ['core3',2,8,8,['deadbug'],{curto:1,livre:1,un:'por lado',pausa:45}],
- ['flexora',2,10,12,['flexsent','mesa'],{curto:1,faixa2:1,pausa:90}],
- ['adutor',2,12,15,['adutora','adupolia'],{pausa:60}],
- ['agacha',2,10,12,['leg','hack','smith'],{curto:1,faixa2:1,pausa:150}],
- ['gluteo',3,10,12,['pelvica','ponte'],{curto:1,faixa2:1,pausa:120}],
- ['extensora',2,12,12,['extensora','extuni'],{faixa2:1,pausa:90}],
- ['pant',2,12,15,['pantpe','pantsent','pantleg'],{pausa:60}]]},
-u2:{n:'Upper 2',t:'Costas, peito inclinado e braços',o:'Costas primeiro. Peito em outro ângulo. Bíceps alongado.',s:[
- ['puxada',2,5,9,['puxtri','puxsup'],{curto:1,pausa:120}],
- ['upback',2,8,12,['kelso','remmaq'],{curto:1,pausa:120}],
- ['peito',2,5,9,['inchal','incsmith','incmaq'],{curto:1,pausa:120}],
- ['cruc',2,5,9,['crumaq','cruhal','crupolia'],{pausa:90}],
- ['lateral',2,5,9,['lateral','latpolia'],{curto:1,pausa:90}],
- ['frontal',2,5,9,['frontal','frontinc'],{pausa:90}],
- ['biceps',2,5,9,['rosca45','bayes'],{pausa:90}],
- ['triceps',2,5,9,['frances','franhal'],{pausa:90}]]},
-l2:{n:'Lower 2',t:'Core, glúteos e quadríceps',o:'Core e quadril para abrir. Depois agachamento com foco no joelho.',s:[
- ['core1',2,20,30,['prancha'],{curto:1,livre:1,un:'s por lado',pausa:45}],
- ['core2',2,10,10,['pallof'],{curto:1,un:'por lado',pausa:45}],
- ['core3',2,8,8,['deadbug'],{curto:1,livre:1,un:'por lado',pausa:45}],
- ['gluteo',3,10,12,['pelvica','ponte'],{curto:1,faixa2:1,pausa:120}],
- ['abdutor',2,15,15,['abdutora','abdpe'],{pausa:60}],
- ['agacha',2,8,12,['hack','goblet','legbaixo'],{curto:1,faixa2:1,pausa:150}],
- ['flexora',2,10,12,['mesa','flexpe','flexsent'],{curto:1,faixa2:1,pausa:90}],
- ['uni',2,10,10,['bulgaro','leguni'],{un:'por perna',pausa:120}],
- ['extensora',2,12,12,['extensora','extuni'],{faixa2:1,pausa:90}],
- ['pant',2,12,15,['pantpe','pantsent','pantleg'],{pausa:60}]]}
+u1:{n:'Upper 1',t:'Peito, costas e braços',s:[
+ ['peito',2,5,9,op('peito','supmaq'),{curto:1,pausa:120}],
+ ['puxada',2,5,9,op('puxada','puxada'),{curto:1,pausa:120}],
+ ['remada',2,8,12,op('remada','rembaixa'),{curto:1,pausa:120}],
+ ['peito2',2,5,9,op('cruc','polbaixo'),{pausa:90}],
+ ['lateral',2,5,9,O.lateral,{curto:1,pausa:90}],
+ ['biceps',2,5,9,O.biceps,{pausa:90}],
+ ['triceps',2,5,9,O.triceps,{pausa:90}]]},
+l1:{n:'Lower 1',t:'Core, leg press e posterior',s:[
+ nucleo('core1','birddog'), nucleo('core2','prancha'), nucleo('core3','deadbug'),
+ ['agacha',2,10,12,O.agacha,{curto:1,faixa2:1,pausa:150}],
+ ['gluteo',3,10,12,O.gluteo,{curto:1,faixa2:1,pausa:120}],
+ ['flexora',2,10,12,O.posterior,{curto:1,faixa2:1,pausa:90}],
+ ['extensora',2,12,12,O.extensora,{faixa2:1,pausa:90}],
+ ['adutor',2,12,15,O.adutor,{pausa:60}],
+ ['pant',2,12,15,O.pant,{pausa:60}]]},
+u2:{n:'Upper 2',t:'Costas, peito inclinado e braços',s:[
+ ['puxada',2,5,9,op('puxada','puxtri'),{curto:1,pausa:120}],
+ ['peito',2,5,9,O.inclinado,{curto:1,pausa:120}],
+ ['upback',2,8,12,O.upback,{curto:1,pausa:120}],
+ ['cruc',2,5,9,O.cruc,{pausa:90}],
+ ['lateral',2,5,9,O.lateral,{curto:1,pausa:90}],
+ ['frontal',2,5,9,O.frontal,{pausa:90}],
+ ['biceps',2,5,9,O.biceps2,{pausa:90}],
+ ['triceps',2,5,9,O.triceps2,{pausa:90}]]},
+l2:{n:'Lower 2',t:'Core, agachamento e glúteos',s:[
+ nucleo('core1','prancha'), nucleo('core2','pallof'), nucleo('core3','deadbug'),
+ ['agacha',2,8,12,O.agacha2,{curto:1,faixa2:1,pausa:150}],
+ ['uni',2,10,10,O.uni,{un:'por perna',pausa:120}],
+ ['gluteo',3,10,12,O.gluteo,{curto:1,faixa2:1,pausa:120}],
+ ['flexora',2,10,12,op('posterior','mesa'),{curto:1,faixa2:1,pausa:90}],
+ ['extensora',2,12,12,O.extensora,{faixa2:1,pausa:90}],
+ ['abdutor',2,15,15,O.abdutor,{pausa:60}],
+ ['pant',2,12,15,O.pant,{pausa:60}]]},
+f1:{n:'Full body A',t:'Corpo todo, foco em leg press',h:'l1',s:[
+ nucleo('core1','pranchaf'), nucleo('core2','birddog'),
+ ['agacha',2,10,12,O.agacha,{curto:1,pausa:150}],
+ ['peito',2,6,10,op('peito','supmaq'),{curto:1,pausa:120}],
+ ['remada',2,8,12,op('remada','rembaixa'),{curto:1,pausa:120}],
+ ['flexora',2,10,12,O.posterior,{pausa:90}],
+ ['lateral',2,8,12,O.lateral,{pausa:60}],
+ ['biceps',2,8,12,O.biceps,{pausa:60}]]},
+f2:{n:'Full body B',t:'Corpo todo, foco em costas',h:'u2',s:[
+ nucleo('core1','prancha'), nucleo('core2','deadbug'),
+ ['puxada',2,6,10,op('puxada','puxada'),{curto:1,pausa:120}],
+ ['gluteo',3,10,12,O.gluteo,{curto:1,pausa:120}],
+ ['ombro',2,8,10,O.ombro,{curto:1,pausa:120}],
+ ['extensora',2,12,12,O.extensora,{pausa:90}],
+ ['cruc',2,8,12,O.cruc,{pausa:90}],
+ ['triceps',2,8,12,O.triceps,{pausa:60}]]},
+f3:{n:'Full body C',t:'Corpo todo, foco em agachamento',h:'l2',s:[
+ nucleo('core1','pallof'), nucleo('core2','deadbug'),
+ ['agacha',2,8,12,O.agacha2,{curto:1,pausa:150}],
+ ['peito',2,6,10,O.inclinado,{curto:1,pausa:120}],
+ ['remada',2,8,12,op('remada','remmaq'),{curto:1,pausa:120}],
+ ['flexora',2,10,12,op('posterior','mesa'),{pausa:90}],
+ ['biceps',2,8,12,O.biceps2,{pausa:60}],
+ ['pant',2,12,15,O.pant,{pausa:60}]]},
+p1:{n:'Empurrar',t:'Peito, ombros e tríceps',h:'u1',s:[
+ nucleo('core1','pranchaf'),
+ ['peito',3,6,10,op('peito','supmaq'),{curto:1,pausa:120}],
+ ['peito2',2,6,10,O.inclinado,{curto:1,pausa:120}],
+ ['ombro',2,8,10,O.ombro,{curto:1,pausa:120}],
+ ['cruc',2,8,12,O.cruc,{pausa:90}],
+ ['lateral',2,8,12,O.lateral,{pausa:60}],
+ ['triceps',3,8,12,O.triceps,{pausa:60}]]},
+p2:{n:'Puxar',t:'Costas e bíceps',h:'u2',s:[
+ nucleo('core1','deadbug'),
+ ['puxada',3,6,10,op('puxada','puxada'),{curto:1,pausa:120}],
+ ['remada',3,8,12,op('remada','remiso'),{curto:1,pausa:120}],
+ ['upback',2,10,12,op('upback','facepull'),{curto:1,pausa:90}],
+ ['biceps',2,8,12,O.biceps,{pausa:60}],
+ ['biceps2',2,8,12,op('biceps2','roscapolia'),{pausa:60}]]},
+p3:{n:'Pernas',t:'Core, leg press e glúteos',h:'l1',s:[
+ nucleo('core1','birddog'), nucleo('core2','prancha'),
+ ['agacha',3,10,12,O.agacha,{curto:1,pausa:150}],
+ ['gluteo',3,10,12,O.gluteo,{curto:1,pausa:120}],
+ ['flexora',2,10,12,O.posterior,{curto:1,pausa:90}],
+ ['extensora',2,12,12,O.extensora,{pausa:90}],
+ ['adutor',2,12,15,O.adutor,{pausa:60}],
+ ['pant',2,12,15,O.pant,{pausa:60}]]}
 };
-const AGENDA = {1:'u1',2:'l1',4:'u2',5:'l2'}; // 0 = domingo
+// Modelos de semana: dia da semana (0 = domingo) → treino.
+const MODELOS = {
+  ul4:{n:'Upper/Lower',v:4,h:'u1',a:{1:'u1',2:'l1',4:'u2',5:'l2'}},
+  fb3:{n:'Full body',v:3,h:'l2',d:'Para semanas com menos tempo.',a:{1:'f1',3:'f2',5:'f3'}},
+  ppl:{n:'Empurrar, puxar, pernas',v:3,h:'u2',d:'Cada grupo uma vez por semana, com mais séries.',a:{1:'p1',3:'p2',5:'p3'}}
+};

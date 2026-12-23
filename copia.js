@@ -14,12 +14,14 @@ const Copia = (() => {
   const serie = forma({kg: texto(12), r: texto(12), ok: bool});
   const series = v => Array.isArray(v) ? v.slice(0, 20).map(s => serie(s) || {}) : undefined;
   const exs = mapa(k => k.length < 40, o => { const e = forma({id: exId, sets: series, old: mapa(k => exId(k), series)})(o); return e?.id && e.sets ? e : undefined; });
+  const lugar = k => /^[a-z]+\d*$/.test(k) && k.length < 20, ordem = v => typeof v === 'string' && v.length < 400 && v.split(',').every(lugar) ? v : undefined, quandoFoi = v => data(v) ? v : undefined;
+  const treinos = mapa(k => Object.hasOwn(W, k), forma({ordem, fora: mapa(lugar, quandoFoi), volta: mapa(lugar, quandoFoi), mais: mapa(k => /^m\d{1,3}$/.test(k), o => { const e = forma({id: exId, desde: quandoFoi})(o); return e?.id && e.desde ? e : undefined; })}));
   const dia = forma({
-    w: forma({key: treino, curto: bool, ini: faixa(0, 1e14), fim: faixa(0, 1e14), min: faixa(1, 600), depois: bool, done: bool, esf: faixa(1, 4), mais: v => Array.isArray(v) ? v.filter(x => /^x\d{1,3}$/.test(x)).slice(0, 30) : undefined, bike: bool, dor: faixa(0, 10), alerta: bool, nota: texto(5000), ex: exs, old: mapa(k => treino(k) !== undefined, exs)}),
+    w: forma({key: treino, curto: bool, ini: faixa(0, 1e14), fim: faixa(0, 1e14), min: faixa(1, 600), depois: bool, done: bool, esf: faixa(1, 4), mais: v => Array.isArray(v) ? v.filter(x => /^x\d{1,3}$/.test(x)).slice(0, 30) : undefined, ordem, fora: mapa(lugar, bool), bike: bool, dor: faixa(0, 10), alerta: bool, nota: texto(5000), ex: exs, old: mapa(k => treino(k) !== undefined, exs)}),
     s: forma({in: hora, out: hora}), h: mapa(k => k.length < 40, v => bool(v) ?? faixa(0, 99)(v)),
-    passos: texto(12), peso: texto(12), dorAc: faixa(0, 10)});
+    passos: texto(12), km: texto(12), peso: texto(12), dorAc: faixa(0, 10)});
   const meus = mapa(k => /^meu_[a-z0-9]{1,20}$/.test(k), o => { const e = forma({n: texto(40), g: v => Object.values(E).some(x => x.g === v) ? v : undefined})(o); return e?.n && e.g ? e : undefined; });
-  const config = forma({nome: texto(40), meus, pausas: mapa(k => exId(k) !== undefined, faixa(15, 600)), inicio: v => data(v) ? v : undefined, passos: faixa(500, 1e5), sono: faixa(3, 14),
+  const config = forma({nome: texto(40), meus, treinos, modelos: mapa(data, v => Object.hasOwn(MODELOS, v) ? v : undefined), pausas: mapa(k => exId(k) !== undefined, faixa(15, 600)), inicio: v => data(v) ? v : undefined, passos: faixa(500, 1e5), sono: faixa(3, 14),
     pesoIni: v => v === null ? v : faixa(30, 300)(v), pesoMeta: v => v === null ? v : faixa(30, 300)(v)});
   const hoje = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
   const arquivo = (ext, type) => new File([JSON.stringify({app: APP, versao: 1, criado: hoje(), days: Store.days, cfg: Store.cfg})], `treino-copia-${hoje()}.${ext}`, {type});
