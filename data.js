@@ -1,7 +1,7 @@
 // Conteúdo do plano. E = exercícios, W = treinos.
 // Slot: [id, séries, repMin, repMax, opções (a 1ª é a padrão), extras]
 // extras: curto = entra na versão curta; faixa2 = 6–10 a partir da semana 7; un = unidade (começou com "s" = por tempo); livre = sem carga; pausa = descanso em segundos
-// Em E: p = usa a foto de outro; r = séries e faixa próprias [séries, mín, máx, extras], valem no lugar das do slot; k = 1 composto (core vem do grupo; o resto é isolado)
+// Em E: p = usa a foto de outro; r = séries e faixa próprias [séries, mín, máx, extras], valem no lugar das do slot; k = 1 composto (o resto é isolado); f = 1 core forte
 const E = {
 supmaq:{n:'Supino reto na máquina',g:'Peito',c:['Ajuste o banco para a pegada ficar na linha do meio do peito.','Puxe as escápulas para trás e mantenha as costas no encosto.','Empurre sem travar o cotovelo e volte em 2 a 3 segundos.']},
 suphal:{n:'Supino reto com halteres',g:'Peito',c:['Pés firmes no chão e escápulas encaixadas no banco.','Desça com o cotovelo a cerca de 45° do tronco.','Suba juntando os halteres sem bater um no outro.'],b:'Não arqueie a lombar para vencer a carga. Para pegar e guardar os halteres, apoie-os nas coxas.'},
@@ -97,8 +97,11 @@ coicechao:{n:'Coice no chão',g:'Glúteos',r:[2,10,15,{livre:1,un:'por lado',pau
 panthal:{n:'Panturrilha em pé com halteres',g:'Panturrilha',c:['Halteres ao lado do corpo.','Suba na ponta dos pés e segure 1 segundo.','Desça devagar.']}
 };
 const AVOID = [['xstiff','Stiff'],['xromano','Banco romano'],['xtbar','T-bar livre'],['xcurvada','Remada curvada com barra'],['xagacha','Agachamento livre pesado']];
-// Compostos entre os exercícios de sempre. A ordem padrão é core, composto, isolado.
+// Compostos entre os exercícios de sempre. 
 for (const id of ['supmaq','suphal','inchal','incsmith','incmaq','puxada','puxuni','puxtri','puxsup','rembaixa','helms','tbar','remuni','remmaq','leg','legbaixo','leguni','hack','smith','goblet','bulgaro','pelvica']) E[id].k = 1;
+// Core que cansa vai para o fim do treino; o leve abre, como ativação.
+for (const id of ['prancha','pranchaf','pallof','palloiso','calcanhar','absbola']) E[id].f = 1;
+const classe = id => E[id]?.g === 'Core' ? (E[id].f ? 3 : 0) : E[id]?.k ? 1 : 2; // 0 ativação, 1 composto, 2 isolado, 3 core forte
 const O = { // trocas de cada lugar
   core:['birddog','deadbug','prancha','pranchaf','pallof','palloiso','vacuo','calcanhar','absbola'],
   peito:['supmaq','suphal','supneutro','suppolia','flexao','flexinc'], inclinado:['inchal','incsmith','incmaq','flexinc'], cruc:['crumaq','cruhal','crupolia','polbaixo','cruxinc'],
@@ -110,7 +113,7 @@ const O = { // trocas de cada lugar
   extensora:['extensora','extuni'], pant:['pantpe','pantsent','pantleg','panthal']};
 const op = (g, id) => [id, ...O[g].filter(x => x !== id)];
 const nucleo = (sid, id) => [sid, ...E[id].r.slice(0, 3), op('core', id), {...E[id].r[3], curto:1}];
-// Ordem de cada treino: core, compostos e depois isolados.
+// A ordem de cada treino sai da classe do exercício: core leve, compostos, isolados e core forte.
 const W = {
 u1:{n:'Upper 1',t:'Peito, costas e braços',s:[
  ['peito',2,5,9,op('peito','supmaq'),{curto:1,pausa:120}],
@@ -120,7 +123,7 @@ u1:{n:'Upper 1',t:'Peito, costas e braços',s:[
  ['lateral',2,5,9,O.lateral,{curto:1,pausa:90}],
  ['biceps',2,5,9,O.biceps,{pausa:90}],
  ['triceps',2,5,9,O.triceps,{pausa:90}]]},
-l1:{n:'Lower 1',t:'Core, leg press e posterior',s:[
+l1:{n:'Lower 1',t:'Leg press, posterior e core',s:[
  nucleo('core1','birddog'), nucleo('core2','prancha'), nucleo('core3','deadbug'),
  ['agacha',2,10,12,O.agacha,{curto:1,faixa2:1,pausa:150}],
  ['gluteo',3,10,12,O.gluteo,{curto:1,faixa2:1,pausa:120}],
@@ -137,7 +140,7 @@ u2:{n:'Upper 2',t:'Costas, peito inclinado e braços',s:[
  ['frontal',2,5,9,O.frontal,{pausa:90}],
  ['biceps',2,5,9,O.biceps2,{pausa:90}],
  ['triceps',2,5,9,O.triceps2,{pausa:90}]]},
-l2:{n:'Lower 2',t:'Core, agachamento e glúteos',s:[
+l2:{n:'Lower 2',t:'Agachamento, glúteos e core',s:[
  nucleo('core1','prancha'), nucleo('core2','pallof'), nucleo('core3','deadbug'),
  ['agacha',2,8,12,O.agacha2,{curto:1,faixa2:1,pausa:150}],
  ['uni',2,10,10,O.uni,{un:'por perna',pausa:120}],
@@ -185,7 +188,7 @@ p2:{n:'Puxar',t:'Costas e bíceps',h:'u2',s:[
  ['upback',2,10,12,op('upback','facepull'),{curto:1,pausa:90}],
  ['biceps',2,8,12,O.biceps,{pausa:60}],
  ['biceps2',2,8,12,op('biceps2','roscapolia'),{pausa:60}]]},
-p3:{n:'Pernas',t:'Core, leg press e glúteos',h:'l1',s:[
+p3:{n:'Pernas',t:'Leg press, glúteos e core',h:'l1',s:[
  nucleo('core1','birddog'), nucleo('core2','prancha'),
  ['agacha',3,10,12,O.agacha,{curto:1,pausa:150}],
  ['gluteo',3,10,12,O.gluteo,{curto:1,pausa:120}],
@@ -194,6 +197,7 @@ p3:{n:'Pernas',t:'Core, leg press e glúteos',h:'l1',s:[
  ['adutor',2,12,15,O.adutor,{pausa:60}],
  ['pant',2,12,15,O.pant,{pausa:60}]]}
 };
+for (const t of Object.values(W)) t.s = t.s.map((s, i) => [s, i]).sort((a, b) => classe(a[0][4][0]) - classe(b[0][4][0]) || a[1] - b[1]).map(x => x[0]);
 // Modelos de semana: dia da semana (0 = domingo) → treino.
 const MODELOS = {
   ul4:{n:'Upper/Lower',v:4,h:'u1',a:{1:'u1',2:'l1',4:'u2',5:'l2'}},

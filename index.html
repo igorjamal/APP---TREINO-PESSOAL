@@ -22,6 +22,7 @@ try { if (!JSON.parse(localStorage.getItem('plano-treino-nuvem'))?.dono && !sess
 <div id="aviso" role="status" hidden></div>
 <main>
  <section id="v-hoje" class="view"></section>
+ <section id="v-alongar" class="view" hidden></section>
  <section id="v-rotina" class="view" hidden></section>
  <section id="v-progresso" class="view" hidden></section>
  <section id="v-plano" class="view" hidden></section>
@@ -31,13 +32,17 @@ try { if (!JSON.parse(localStorage.getItem('plano-treino-nuvem'))?.dono && !sess
 <div class="timer nova" id="nova" role="status" hidden></div>
 <button class="segue" id="segue" data-a="segue" hidden></button>
 <nav aria-label="Principal">
- <a href="#hoje"><svg viewBox="0 0 24 24"><path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/></svg>Treino</a>
- <a href="#rotina"><svg viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>Rotina</a>
- <a href="#progresso"><svg viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>Progresso</a>
- <a href="#plano"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 9.5h7M8.5 12.5h7M8.5 15.5h4"/></svg>Plano</a>
+ <a href="#hoje" aria-label="Treino"><svg viewBox="0 0 24 24"><path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/></svg><span class="nome" aria-hidden="true"><span>Treino</span></span></a>
+ <a href="#alongar" aria-label="Alongamento"><svg viewBox="0 0 24 24"><path d="M12 6.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM4 6l8 4 8-4M12 10v5l-4 6M12 15l4 6"/></svg><span class="nome" aria-hidden="true"><span>Alongamento</span></span></a>
+ <a href="#rotina" aria-label="Rotina"><svg viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg><span class="nome" aria-hidden="true"><span>Rotina</span></span></a>
+ <a href="#progresso" aria-label="Progresso"><svg viewBox="0 0 24 24"><path d="M5 20v-5M12 20V10M19 20V4"/></svg><span class="nome" aria-hidden="true"><span>Progresso</span></span></a>
+ <a href="#plano" aria-label="Plano"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 9.5h7M8.5 12.5h7M8.5 15.5h4"/></svg><span class="nome" aria-hidden="true"><span>Plano</span></span></a>
 </nav>
 <dialog id="ficha" aria-label="Exercício"><div class="puxa" aria-hidden="true"></div><div id="ficha-in"></div><div class="timer" hidden></div></dialog>
+<dialog id="guia" aria-labelledby="g-nome"><div id="guia-in"></div></dialog>
+<dialog id="festa" aria-labelledby="t-festa"></dialog>
 <script src="data.js"></script>
+<script src="along.js"></script>
 <script src="store.js"></script>
 <script src="copia.js"></script>
 <script src="nuvem.js"></script>
