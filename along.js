@@ -29,62 +29,67 @@ manha:{n:'Rotina da manhã',l:['pescoco','figura4','gato','agulha','peito','cria
 pescocomb:{n:'Pescoço e ombros',l:['trapezio','pescoco','maos','agulha','peito']},
 quadril:{n:'Quadril e glúteos',l:['figura4','crianca','criancaped','abraca','gluteo']}
 };
-// Ilustrações: cada pose dá quadril (q), ombro (s), cabeça (h) e a ponta de cada membro; o cotovelo e o joelho são calculados.
-// bp/bl = braço de perto/de longe, pp/pl = perna de perto/de longe: [x, y, lado da dobra] ou [xMeio, yMeio, xFim, yFim].
-// m = curva das costas; sw/qw = meia largura de ombros/quadril (vista de frente); inc = inclinação dos ombros; foco = parte que alonga; b = segunda posição, em vaivém.
+// Ilustrações: ícones em contorno. Só retas, largura constante e cantos arredondados; quase sempre um contorno único.
+// Pose: s peças, na ordem de desenho ('p' contorno por pontos [x,y,raio], 't' tubo pela linha central [x,y,largura,raio], 'l' linha solta;
+// terceiro item 1 = começo aberto, para sair do corpo sem emenda), h centro da cabeça (sempre à mesma distância do tronco),
+// o traço laranja onde alonga, b segunda posição, com as mesmas peças e o mesmo número de pontos.
 const Boneco = (() => {
-  const frente = {sw:17, qw:10}, lunge = {q:[92,114], pp:[66,141,33,144], pl:[128,115,127,146], tl:[11,2]};
-  const quatro = {pp:[72,141,38,144], pl:[78,140,46,143]};
-  const sent = {...frente, q:[100,120], s:[100,76], pp:[136,136,104,147], pl:[64,136,96,147], tp:[-9,0], tl:[9,0]};
-  const P = {
-    pescoco:{...sent, h:[113,53], bp:[128,102,124,128], bl:[72,102,76,128], foco:'n'},
-    trapezio:{...sent, h:[114,55], bp:[142,58,119,44], bl:[72,102,76,128], foco:'n'},
-    figura4:{...frente, chao:158, cama:1, q:[100,112], s:[100,68], h:[100,45], pl:[84,122,84,152], pp:[140,116,90,117], tl:[-3,5], tp:[-9,-3], bp:[128,92,132,112], bl:[72,92,84,114], foco:'pp'},
-    gato:{...quatro, q:[72,102], s:[122,97], m:[97,76], h:[138,116], bp:[120,122,121,147], bl:[128,121,129,145], foco:'t', b:{q:[72,102], s:[122,97], m:[97,108], h:[142,88]}},
-    agulha:{q:[74,102], pp:[76,141,42,144], pl:[82,140,48,143], s:[116,130], m:[102,104], h:[135,139], bl:[140,142,166,146], bp:[104,146,80,148], foco:'t1'},
-    peito:{q:[104,110], pp:[106,143,70,145], pl:[112,142,76,144], s:[98,64], m:[108,86], h:[93,44], bp:[74,84,70,108], bl:[78,84,74,107], foco:'t1'},
-    crianca:{q:[60,122], pp:[90,142,54,145], pl:[94,141,58,144], s:[104,130], m:[82,106], h:[122,138], bp:[128,139,153,147], bl:[131,137,157,145], foco:'t'},
-    criancaped:{q:[60,122], pp:[90,142,54,145], pl:[94,141,58,144], s:[104,130], m:[82,106], h:[122,138], bp:[128,139,153,147], bl:[131,137,157,145], foco:'t2', b:{q:[72,112], s:[108,130], m:[92,102], h:[126,138]}},
-    caojoelho:{q:[98,92], pp:[74,146,1], pl:[82,146,1], s:[136,118], h:[143,135], bp:[168,146,-1], bl:[172,144,-1], foco:'pp'},
-    cachorro:{q:[92,78], pp:[62,145,1], pl:[72,145,1], s:[130,108], h:[139,127], bp:[168,146,-1], bl:[172,144,-1], foco:'pp'},
-    afundo:{...lunge, s:[98,67], h:[101,46], bp:[124,104,1], bl:[128,103,1], foco:'ppc'},
-    afundolado:{...frente, q:[98,112], s:[108,70], inc:.32, m:[96,92], h:[121,50], pp:[128,122,126,147], pl:[84,144,70,147], tp:[4,4], tl:[-8,1], bl:[92,38,130,26], bp:[142,98,130,116], foco:'t'},
-    afundogiro:{...lunge, q:[86,112], pp:[60,140,27,143], pl:[122,113,120,146], s:[128,94], h:[146,86], bl:[146,146,1], bp:[126,68,130,42], foco:'ppc'},
-    joelhos:{...frente, deitado:1, q:[100,112], s:[100,72], h:[100,48], bp:[142,72,166,70], bl:[58,72,34,70], pp:[134,124,122,154], pl:[126,132,112,158], foco:'t2', tp:[-6,6], tl:[-6,6], b:{pp:[74,132,88,158], pl:[66,124,78,154], tp:[6,6], tl:[6,6]}},
-    torcdeit:{...frente, deitado:1, q:[100,102], s:[100,62], h:[100,38], bp:[142,62,166,60], bl:[58,62,34,60], pl:[92,138,92,172], pp:[68,116,58,146], tl:[0,8], tp:[-3,8], foco:'t2'},
-    abraca:{q:[116,134], s:[68,136], h:[47,133], pp:[94,106,127,99], pl:[99,104,132,97], tp:[4,-9], tl:[4,-9], bp:[102,102,1], bl:[106,100,1], foco:'t2'},
-    gluteo:{...frente, deitado:1, q:[100,122], s:[100,78], h:[100,54], pl:[90,92,90,142], pp:[142,110,88,106], tl:[0,7], tp:[-9,-3], bp:[136,90,102,122], bl:[62,104,78,122], foco:'pp'},
-    maos:{...sent, h:[100,52], bp:[136,54,101,92], bl:[64,106,96,103], foco:'bp'},
-    cachorrinho:{q:[74,106], pp:[74,142,40,145], pl:[80,141,46,144], s:[116,129], m:[96,122], h:[133,139], bp:[164,146,-1], bl:[168,145,-1], foco:'t1'},
-    cobra:{q:[98,140], pp:[64,143,32,145], pl:[66,142,36,144], s:[134,110], m:[124,138], h:[144,91], bp:[130,146,-1], bl:[138,145,-1], foco:'t'},
-    torcsent:{q:[74,136], s:[72,88], h:[72,67], pl:[110,142,146,143], tl:[2,-9], pp:[102,110,106,144], bp:[96,106,112,86], bl:[46,143,1], foco:'t'},
-    agachafundo:{q:[78,126], pp:[100,146,1], pl:[106,145,1], s:[112,94], h:[125,79], bp:[124,146,-1], bl:[130,145,-1], foco:'pp', b:{q:[90,79], s:[116,118], m:[112,88], h:[125,136]}}
-  };
-  const W = {b:[27,27,11], p:[37,36,15]};
-  const meio = (a, b) => [(a[0]+b[0])/2, (a[1]+b[1])/2], mix = (a, b, t) => a.map((v, i) => v + (b[i]-v)*t);
-  function membro(o, v, L1, L2) {
-    if (v.length === 4) return [o, [v[0], v[1]], [v[2], v[3]]];
-    let dx = v[0]-o[0], dy = v[1]-o[1], d = Math.hypot(dx, dy), m = L1+L2-.3; if (d > m) { dx *= m/d; dy *= m/d; d = m; }
-    const a = (L1*L1 - L2*L2 + d*d)/(2*d), h = Math.sqrt(Math.max(0, L1*L1 - a*a))*v[2], ux = dx/d, uy = dy/d;
-    return [o, [o[0]+ux*a+uy*h, o[1]+uy*a-ux*h], [o[0]+dx, o[1]+dy]];
-  }
-  const n = x => x.toFixed(1), L = p => 'M' + p.map(q => n(q[0])+' '+n(q[1])).join('L');
-  function corpo(id, t = 0) {
-    const p = {...P[id]}; if (t && p.b) for (const k in p.b) p[k] = mix(p[k] || meio(p.q, p.s), p.b[k], t); else if (p.b?.m && !p.m) p.m = meio(p.q, p.s);
-    const sw = p.sw || 0, qw = p.qw || 0, i = p.inc || 0, sp = [p.s[0]+sw*Math.cos(i), p.s[1]+sw*Math.sin(i)], sl = [p.s[0]-sw*Math.cos(i), p.s[1]-sw*Math.sin(i)], qp = [p.q[0]+qw, p.q[1]], ql = [p.q[0]-qw, p.q[1]];
-    const tr = (d, w, c) => `<path d="${d}" stroke-width="${w}" class="${c}"/>`, halo = (d, w, c) => tr(d, w+5, 'fh') + tr(d, w, c), f = p.foco;
-    const perna = (o, v, tp, c, sel) => { const [a, k, e] = membro(o, v, ...W.p.slice(0, 2)), pe = tp || (e[1] > 141 && k[1] < e[1]-12 ? [10,2] : [(e[0]-k[0])*.26, (e[1]-k[1])*.26]);
-      return tr(L([a,k,e,[e[0]+pe[0],e[1]+pe[1]]]), 14, 'fh') + tr(L([a,k]), 16.5, sel ? 'ff' : c) + tr(L([k,e]), 12.5, sel === 2 ? 'ff' : c) + tr(L([e,[e[0]+pe[0],e[1]+pe[1]]]), 9, sel === 2 ? 'ff' : c); };
-    const braco = (o, v, c, sel) => halo(L(membro(o, v, ...W.b.slice(0, 2))), 10, sel ? 'ff' : c);
-    const ctl = p.m ? p.m.map((v, j) => 2*v - (p.s[j]+p.q[j])/2 ) : meio(p.q, p.s), curva = t => [0,1].map(j => (1-t)**2*p.q[j] + 2*t*(1-t)*ctl[j] + t*t*p.s[j]);
-    const trecho = (a, b) => L(Array.from({length:9}, (_, j) => curva(a + (b-a)*j/8)));
-    const tronco = sw ? `<path d="M${n(sl[0])} ${n(sl[1])}L${n(sp[0])} ${n(sp[1])}Q${n((sp[0]+qp[0])/2 + ctl[0] - (p.q[0]+p.s[0])/2)} ${n(ctl[1])} ${n(qp[0])} ${n(qp[1])}L${n(ql[0])} ${n(ql[1])}Q${n((sl[0]+ql[0])/2 + ctl[0] - (p.q[0]+p.s[0])/2)} ${n(ctl[1])} ${n(sl[0])} ${n(sl[1])}Z" stroke-width="13" class="fp cheio"/>` + (f[0] === 't' ? tr(trecho(f === 't1' ? .5 : .08, f === 't2' ? .5 : .92), 17, 'ff') : '')
-      : tr(trecho(0, 1), 24, 'fp') + (f[0] === 't' ? tr(trecho(f === 't1' ? .5 : 0, f === 't2' ? .5 : 1), 24, 'ff') : '');
-    const pescoco = tr(L([p.s, p.h]), 10, f === 'n' ? 'ff' : 'fp'), cabeca = `<circle cx="${n(p.h[0])}" cy="${n(p.h[1])}" r="12.5" class="fp cheio" stroke="none"/>`;
-    const longe = sw ? 'fp' : 'fl', c = p.chao || 152, dp = braco(sp, p.bp, 'fp', f === 'bp'), dl = braco(sl, p.bl, longe);
-    const fundo = p.deitado ? '<rect x="52" y="20" width="96" height="164" rx="16" class="ft"/>' : `${p.cama ? '<rect x="34" y="122" width="132" height="24" rx="9" class="ft"/>' : ''}<path d="M22 ${c}H178" stroke-width="2.5" class="fc"/>`;
-    const pp = perna(qp, p.pp, p.tp, 'fp', f === 'pp' ? 2 : f === 'ppc' ? 1 : 0), pl = perna(ql, p.pl, p.tl, longe);
-    return fundo + (sw ? pescoco + tronco + pl + pp + cabeca + dl + dp : dl + pl + pescoco + tronco + cabeca + pp + dp);
-  }
-  return {corpo, vaivem: id => !!P[id].b, svg: (id, lado = 1, t = 0) => `<svg class="boneco ${lado === 2 ? 'vira' : ''}" viewBox="6 8 188 188" aria-hidden="true"><g>${corpo(id, t)}</g></svg>`};
+const LT = 3.6, A = 11, L = 13, T = 18, n = x => +x.toFixed(1); // braço, perna e tronco
+// caminho por pontos [x,y,raio]
+function cam(p,fecha){const N=p.length;let d='';for(let i=0;i<N;i++){const b=p[i],a=p[(i+N-1)%N],c=p[(i+1)%N];if(!fecha&&(i===0||i===N-1)){d+=(i?'L':'M')+n(b[0])+' '+n(b[1]);continue}
+ const u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-b[0],c[1]-b[1]],lu=Math.hypot(...u),lv=Math.hypot(...v),cs=Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/lu/lv)),an=Math.acos(cs),tg=Math.tan(an/2);
+ let r=b[2]??4,t=Math.min(r/tg,lu/2,lv/2);r=t*tg;if(an>3.1){d+=(i?'L':'M')+n(b[0])+' '+n(b[1]);continue}
+ d+=(i?'L':'M')+n(b[0]+u[0]/lu*t)+' '+n(b[1]+u[1]/lu*t)+'A'+n(r)+' '+n(r)+' 0 0 '+(u[0]*v[1]-u[1]*v[0]<0?1:0)+' '+n(b[0]+v[0]/lv*t)+' '+n(b[1]+v[1]/lv*t)}
+ return d+(fecha?'Z':'')}
+// tubo: linha central [x,y,largura]; aberto = sem tampa no começo
+function tubo(p,aberto){const N=p.length,E=[],D=[];for(let i=0;i<N;i++){const w=p[i][2]/2,s=(a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y);return[-y/l,x/l]};let m,k=1,vira=0;
+ if(i===0)m=s(p[0],p[1]);else if(i===N-1)m=s(p[i-1],p[i]);else{const a=s(p[i-1],p[i]),b=s(p[i],p[i+1]);m=[a[0]+b[0],a[1]+b[1]];const l=Math.hypot(...m);m=[m[0]/l,m[1]/l];k=1/(m[0]*a[0]+m[1]*a[1]);vira=a[0]*b[1]-a[1]*b[0]}
+ const ponta=i===0||i===N-1,ext=ponta?w:0,dir=i===0?[p[0][0]-p[1][0],p[0][1]-p[1][1]]:i===N-1?[p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]]:[0,0],ld=Math.hypot(...dir)||1,ex=(i===0&&aberto)?0:ext,ox=p[i][0]+dir[0]/ld*ex,oy=p[i][1]+dir[1]/ld*ex,R=p[i][3];
+ const re=ponta?w:vira<0?(R??w*1.1):(R?R*.6:3),rd=ponta?w:vira>0?(R??w*1.1):(R?R*.6:3);
+ E.push([ox+m[0]*w*k,oy+m[1]*w*k,re]);D.unshift([ox-m[0]*w*k,oy-m[1]*w*k,rd])}
+ const q=[...E,...D];return cam(q,!aberto)}
+const esp = (d, cx = 100) => [...d, ...d.slice().reverse().map(p => [2*cx-p[0], p[1], p[2]])];
+// base (Torção deitada): ombro reto em y=60, braço 12, tronco 27
+const baseT=b=>[[38,60,6],[162,60,6],[162,72,6],[113,73,4],[113,b,8],[87,b,8],[87,73,4],[38,72,6]];
+const baseBaixo=b=>esp([[121.5,60,8],[130,111,6],[118.5,112.5,6],[112,82,2],[111.5,b,8]]);
+const colo=[[113,116,4],[147,136,8],[141,151,8],[59,151,8],[53,136,8],[87,116,4]]; // pernas cruzadas: mesmo contorno do corpo
+const sentado=[['l',[[124,136],[84,139,6],[84,151]]]];
+const baseSentada=[[121.5,60,8],[130,111,6],[118.5,112.5,6],[112,82,2],...colo,[88,82,2],[81.5,112.5,6],[70,111,6],[78.5,60,8]];
+const baseTSentada=[...baseT(0).slice(0,4),...colo,...baseT(0).slice(6)];
+const Tx=[[38,66,6],[162,66,6],[162,78,6],[114,79,4],[113,108,4],[142,122,8],[126,164,6],[114,160,6],[124,131,3],[87,116,12],[86,79,4],[38,78,6]];
+const P={
+    pescoco:{s:[['p',baseSentada],...sentado],h:[115.8, 39.6],o:[[95,68],[82,68]]},
+    figura4:{s:[['l',[[42,136],[158,136]]],['t',[[86,129,L],[86,160,L]]],['p',baseBaixo(126)],['t',[[70,128,L],[134,126,L]]]],h:[100, 39.8],o:[[100,127],[130,126.1]]},
+    gato:{s:[['t',[[40,145,L],[78,145,L],[78,104,15,14],[106,76,T,46],[134,104,13,14],[134,145,A]]]],h:[160.6, 112],o:[[88,94],[106,76,34],[124,94]],b:{s:[['t',[[40,145,L],[78,145,L],[78,102,15,14],[106,114,T,46],[134,102,13,14],[134,145,A]]]],h:[152.2,88.3],o:[[90,106],[106,113,34],[122,106]]}},
+    agulha:{s:[['t',[[24,144.5,L],[64,144.5,L],[64,98,T],[116,136,14],[172,145,A]]],['t',[[116,137.6,A],[86,145.5,A]],1]],h:[143.4, 138.2],o:[[77,103],[102,121]]},
+    peito:{s:[['t',[[100,66,A],[70,102,A]]],['t',[[58,144,L],[102,144,L],[106,100,T],[98,58,T]]]],h:[100.9, 28.9],o:[[104,64],[109,88]]},
+    crianca:{s:[['t',[[38,145,L],[100,145,L],[58,119,15,11],[88,105,T,30],[122,136,13],[170,145,A]]]],h:[149.3, 139.3],o:[[74,112],[89,106,20],[107,121]]},
+    caojoelho:{s:[['t',[[60,145,L],[92,120,L],[84,82,T],[132,110,15],[142,145,A]]]],h:[161.1, 112.9],o:[[86,92],[92,120,4],[70,137]]},
+    afundo:{s:[['t',[[36,144,L],[74,144,L],[92,106,L]]],['t',[[96,56,T],[94,106,T],[132,106,L],[132,144,L]]],['t',[[97,64,A],[126,97,A]],1]],h:[98.4, 26.6],o:[[72,140],[84,116]]},
+    joelhos:{s:[['t',[[98,120,L],[114,138,L],[98,162,L]]],['p',Tx]],h:[100, 45.8],o:[[100,86],[100,106]],b:{s:[['t',[[102,120,L],[86,138,L],[102,162,L]]],['p',Tx.map((_,i)=>{const q=Tx[(13-i)%12];return[200-q[0],q[1],q[2]]})]],h:[100,45.8],o:[[100,86],[100,106]]}},
+    abraca:{s:[['t',[[70,136,A],[106,100,A]]],['t',[[62,143,16],[124,143,T],[98,94,L],[140,88,L]]]],h:[33.9, 140.2],o:[[88,143],[116,143]]},
+    gluteo:{s:[['t',[[62,136,A],[96,112,A]]],['t',[[56,143,16],[104,143,T],[130,104,L],[148,145,L]]],['t',[[104,138,L],[100,88,L],[148,97,L]],1]],h:[27.9, 140.2],o:[[102,128],[100,100]]},
+    trapezio:{s:[['p',baseTSentada],...sentado],h:[115.8, 39.6],o:[[92,66],[70,66]]},
+    maos:{s:[['p',[[114,60,3],[131,45,3],[104,45,2],[104,33,2],[146,33,9],[113,82,4],...colo.slice(0,5),[87,118,4],[87,110,3],[52,103,9],[80,60,9]]],['p',[[87,80,2],[72,95,3],[87,98,2]]],...sentado],h:[100, 39.5],o:[[119,66],[135,46]]},
+    cachorrinho:{s:[['t',[[34,144,L],[74,144,L],[74,98,T],[118,136,14],[168,144,A]]]],h:[145.5, 137.6],o:[[86,103],[106,121]]},
+    cobra:{s:[['t',[[26,145,A],[98,143,T,26],[126,92,T]]],['t',[[122,102,A],[138,145,A]],1]],h:[141, 66.9],o:[[104,132],[117,110]]},
+    torcdeit:{s:[['p',[[38,60,6],[162,60,6],[162,72,6],[113,73,4],[113,110,10],[107,170,6],[94,170,6],[87,110,10],[87,73,4],[38,72,6]]],['t',[[109,109,L],[62,119,L],[62,150,L]],1]],h:[100, 39.8],o:[[100,80],[100,98]]},
+    torcsent:{s:[['t',[[78,84,T],[80,142,T],[150,145,L]]],['t',[[85,137,L],[113,103,L],[123,145,L]],1],['t',[[74,95,A],[49,145,A]],1]],h:[78, 54.8],o:[[82,92],[82,124]]},
+    afundolado:{s:[['p',[[36,138.5,6],[68,138.5,3],[84,108,10],[87,66,6],[93,10,6],[105,11,6],[100,60,4],[118,62,8],[146,90,6],[137,99,6],[116,82,3],[112,110,4],[142,110,9],[142,151,6],[129,151,6],[129,123,4],[100,123,8],[80,151.5,6],[36,151.5,6]]]],h:[124.6, 43.1],o:[[95,70],[91,106]]},
+    afundogiro:{s:[['p',[[22,138.5,6],[50,138.5,3],[70,92,12],[124,74,4],[124,26,6],[136,26,6],[136,151,6],[124,151,6],[124,98,4],[86,110,8],[62,151.5,6],[22,151.5,6]]],['t',[[84,101,L],[108,111,L],[108,145,L]],1]],h:[156.3, 86],o:[[60,132],[74,102]]},
+    agachafundo:{s:[['t',[[106,80,A],[144,145,A]]],['t',[[103,74,16],[66,125,T],[111,116,L],[103,144,L]]]],h:[117.5, 49.8],o:[[80,122],[103,117]],b:{s:[['t',[[142,105,A],[150,145,A]]],['t',[[142,105,15],[100,77,T],[103,112,L],[103,144,L]]]],h:[170.7,109.3],o:[[101,88],[102.5,106]]}},
+    criancaped:{s:[['t',[[38,145,L],[92,145,L],[72,106,T,14],[100,98,T,26],[122,131,14],[170,145,A]]]],h:[149, 136.4],o:[[80,104],[99,99,14],[108,112]],b:{s:[['t',[[38,145,L],[92,145,L],[54,119,15,11],[86,105,T,30],[122,136,13],[170,145,A]]]],h:[149.3,139.3],o:[[72,112],[87,106,20],[107,121]]}},
+    cachorro:{s:[['t',[[48,145,L],[88,76,T],[134,106,15],[144,145,A]]]],h:[162.9, 108.9],o:[[56,132],[82,88]]}
+};
+const mix = (a, b, t) => a.map((v, i) => v + ((b[i] ?? v)-v)*t), varios = (a, b, t) => a.map((q, i) => mix(q, b[i], t));
+const centro = {}; // cada pose fica no meio do círculo; a segunda posição usa o mesmo deslocamento
+const meio = id => centro[id] ??= [0, 1].map(j => { const v = [...P[id].s.flatMap(x => x[1]), P[id].h].map(q => q[j]); return n(100 - (Math.min(...v) + Math.max(...v))/2); });
+function monta(id, t) {
+  let {s, h, o, b} = P[id];
+  if (b && t) { s = s.map(([k, p, a], i) => [k, varios(p, b.s[i][1], t), a]); h = mix(h, b.h, t); o = varios(o, b.o, t); }
+  if (id === 'agachafundo' && t > .5) s = [s[1], ['t', s[0][1], 1]]; // de pé, o braço passa à frente e emenda no ombro
+  return `<g transform="translate(${meio(id).join(' ')})" stroke-width="${LT}">` + s.map(([k, p, a]) => `<path class="${k === 'l' ? 'linha' : 'corpo'}" d="${k === 'l' ? cam(p) : k === 'p' ? cam(p, 1) : tubo(p, a)}"/>`).join('') + `<circle class="corpo" cx="${n(h[0])}" cy="${n(h[1])}" r="13"/><path class="alonga" d="${cam(o)}"/></g>`;
+}
+const guardado = {}, corpo = (id, t = 0) => t ? monta(id, t) : guardado[id] ??= monta(id, 0);
+return {corpo, vaivem: id => !!P[id].b, svg: (id, lado = 1, t = 0) => `<svg class="boneco ${lado === 2 ? 'vira' : ''}" viewBox="10 10 180 180" aria-hidden="true"><g>${corpo(id, t)}</g></svg>`};
 })();
