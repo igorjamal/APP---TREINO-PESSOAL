@@ -1,6 +1,6 @@
 // Uso offline: guarda o app inteiro na instalação e responde pelo cache.
 // Mudou qualquer arquivo? Suba o número da versão, senão o celular continua com a cópia antiga.
-const VERSAO = 'treino-v12';
+const VERSAO = 'treino-v13';
 // Fotos e fonte ficam à parte e passam de uma versão para a outra. Trocou uma foto mantendo o nome? Suba este número também.
 const FOTOS = 'fotos-1';
 const FONTE = 'https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&display=swap';

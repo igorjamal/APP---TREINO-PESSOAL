@@ -25,9 +25,9 @@ criancaped:{n:'Criança pedalando',g:'Quadril',s:30,c:['Comece na postura da cri
 cachorro:{n:'Cachorro para baixo',g:'Pernas',s:30,x:1,c:['Mãos no chão, quadril para cima.','Leve os calcanhares em direção ao chão.','Se as costas arredondarem, dobre os joelhos.']}
 };
 const ROT = {
-manha:{n:'Rotina da manhã',l:['pescoco','figura4','gato','agulha','peito','crianca','caojoelho','afundo','joelhos','abraca','gluteo']},
-pescocomb:{n:'Pescoço e ombros',l:['trapezio','pescoco','maos','agulha','peito']},
-quadril:{n:'Quadril e glúteos',l:['figura4','crianca','criancaped','abraca','gluteo']}
+manha:{n:'Corpo inteiro',g:[],l:['pescoco','figura4','gato','agulha','peito','crianca','caojoelho','afundo','joelhos','abraca','gluteo']},
+pescocomb:{n:'Pescoço e ombros',g:['Pescoço','Ombros'],l:['trapezio','pescoco','maos','agulha','peito']},
+quadril:{n:'Quadril e glúteos',g:['Quadril','Glúteos'],l:['figura4','crianca','criancaped','abraca','gluteo']}
 };
 // Ilustrações: ícones em contorno. Só retas, largura constante e cantos arredondados; quase sempre um contorno único.
 // Pose: s peças, na ordem de desenho ('p' contorno por pontos [x,y,raio], 't' tubo pela linha central [x,y,largura,raio], 'l' linha solta;

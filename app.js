@@ -147,13 +147,25 @@ function medir(c, v) { const o = M[c.dataset.m], x = c.querySelector('.regua'); 
 const weekStrip = () => `<div class="card week">${week(cur).map(d => { const k = wkey(d), ok = k && isDone(d); return `<button data-a="dia" data-v="${d}" aria-pressed="${d===cur}" class="${ok?'ok':k?'tr':''}" aria-label="${fmt(d,{weekday:'long',day:'numeric',month:'long'})}${k?', '+W[k].n:', descanso'}${ok?', feito':''}">${fmt(d,{weekday:'narrow'})}<i>${ok?I.ok:dt(d).getDate()}</i></button>`; }).join('')}</div>`;
 const lado = () => { const n = semanas(); return `<div class="lado">${cur!==today()?'<button class="chip" data-a="dia" data-v="hoje">Hoje</button>':''}${n ? `<a class="seq" href="#progresso" aria-label="${n} ${n === 1 ? 'semana seguida' : 'semanas seguidas'} de treino">${FOGO}${n}</a>` : ''}${irPerfil()}</div>`; };
 const data = () => `${cur===today()?'Hoje, ':''}${fmt(cur,{weekday:'long',day:'numeric',month:'long'})}`;
-// Palco: a foto ocupa o topo da tela, some ao rolar e os cartões sobem por cima.
-const palco = (img, corpo, cls = '') => `<div class="hero palco ${cls}"><img src="${img === 'off' ? 'img/hero-off.webp' : heroi(img)}" alt=""><header class="top"><small>${cur === today() ? data() : cap(fmt(cur, {weekday:'long', day:'numeric', month:'short'}))}</small>${lado()}</header>${weekStrip()}${corpo}</div>`;
+// Saudação: a frase muda com o dia, a hora e o que já foi feito.
+const FRASES = {
+  treino: {manha: ['Vamos começar o dia?', 'Vamos treinar?', 'Como você está hoje?'], tarde: ['Vamos treinar?', 'Como está seu dia?', 'Bora para o treino?'], noite: ['Vamos treinar?', 'Como foi seu dia?', 'Ainda dá tempo de treinar.']},
+  meio: ['Vamos continuar?'], feito: ['Treino feito. Bom descanso!', 'Mandou bem hoje!'], folga: ['Hoje é dia de descansar.', 'Que tal uma caminhada?', 'Como você está hoje?'],
+  alongar: {manha: ['Vamos iniciar o dia?', 'Vamos nos alongar?', 'Como você acordou?'], tarde: ['Vamos nos alongar?', 'Que tal uma pausa?', 'Como está seu corpo?'], noite: ['Vamos relaxar o corpo?', 'Vamos nos alongar?', 'Como foi seu dia?']},
+  alongou: ['Corpo alongado!', 'Mandou bem hoje!']};
+function frase() {
+  const d = today(), w = Store.day(d).w || {}, h = new Date().getHours(), hora = h >= 5 && h < 12 ? 'manha' : h >= 12 && h < 18 ? 'tarde' : 'noite';
+  const tipo = tab === 'alongar' ? (alHoje('manha')[0] >= ROT.manha.l.length ? 'alongou' : 'alongar') : !wkey(d) ? 'folga' : w.done ? 'feito' : w.ini || count(d)[0] ? 'meio' : 'treino';
+  const l = FRASES[tipo][hora] || FRASES[tipo]; return l[Math.round(dt(d)/864e5) % l.length];
+}
+const oi = () => { const n = (Store.cfg.nome || '').trim().split(/\s+/)[0]; return `<div class="oi"><b>${n ? `Oi, ${esc(n)}!` : 'Oi!'}</b><span id="frase-${tab}">${frase()}</span></div>`; };
+// Palco: gradiente do preto ao laranja no topo da tela; o conteúdo some ao rolar e os cartões sobem por cima.
+const palco = (corpo, cls = '') => `<div class="hero palco ${cls}"><header class="top">${cur === today() ? oi() : `<small>${cap(fmt(cur, {weekday:'long', day:'numeric', month:'short'}))}</small>`}${lado()}</header>${weekStrip()}${corpo}</div>`;
 const trio = l => `<dl class="trio some">${l.map(x => `<div><dt>${x[0]}</dt><dd ${x[2] || ''}>${x[1]}</dd></div>`).join('')}</dl>`;
 const head = t => `<header class="top"><div><small>${data()}</small><h1>${t}</h1></div>${lado()}</header>`;
-function arc(a, b) {
+function arc(a, b, meio = b-a, txt = b-a===1?'série restante':'séries restantes') {
   const R = 84, seg = (f, t) => { const p = x => { const r = (135 + 270*x)*Math.PI/180; return `${(100+R*Math.cos(r)).toFixed(1)} ${(100+R*Math.sin(r)).toFixed(1)}`; }; return `M${p(f)}A${R} ${R} 0 ${(t-f)*270>180?1:0} 1 ${p(t)}`; };
-  return `<div class="arc some"><svg viewBox="0 0 200 178" stroke-width="9"><path d="${seg(0,1)}" stroke="#fff8ec" stroke-opacity=".28"/>${a?`<path class="feito" pathLength="1" data-f="${a/b}" d="${seg(0,a/b)}" stroke="#fffdf8"/>`:''}</svg><div><b>${b-a}</b><span>${b-a===1?'série restante':'séries restantes'}</span></div></div>`;
+  return `<div class="arc some"><svg viewBox="0 0 200 178" stroke-width="9"><path d="${seg(0,1)}" stroke="#fff8ec" stroke-opacity=".28"/>${a?`<path class="feito" pathLength="1" data-f="${a/b}" d="${seg(0,a/b)}" stroke="#fffdf8"/>`:''}</svg><div><b>${meio}</b><span>${txt}</span></div></div>`;
 }
 // Registro posterior: o treino já aconteceu, então não há cronômetro nem descanso. Dia passado sem início conta como posterior.
 const tarde = d => { const w = Store.day(d).w; return !!w?.depois || (d < today() && !w?.ini); };
@@ -174,7 +186,7 @@ function vFeito() {
   const uma = x => [val(x.kg) !== null && num(val(x.kg)) + ' kg', val(x.r) !== null && num(val(x.r))].filter(Boolean).join(' × ');
   const linha = s => { const o = setsOf(s, cur).filter(x => x.ok), t = o.map(uma).filter(Boolean).join(', '); return `${o.length} ${o.length === 1 ? 'série' : 'séries'}${t ? `: ${t}` : ''}`; };
   const nums = [kg && ['Carga total', num(kg, 0), 'kg'], w.esf && ['Esforço', ESF[w.esf-1], ''], w.dor !== undefined && ['Dor lombar', w.dor, 'de 10']].filter(Boolean);
-  $('#v-hoje').innerHTML = `<div class="duo">${palco(k, `<div class="selo some">${I.ok}</div><h1 class="some">Treino concluído</h1><p class="some">${W[k].n}. ${a === b ? 'Você fez tudo o que estava previsto.' : 'O que você fez conta.'}</p>${trio([['Duração', m ? dur(m) : '—'], ['Séries', `${a} de ${b}`], ['Na semana', `${sem} de ${meta4(cur)}`]])}`, 'feitoh')}
+  $('#v-hoje').innerHTML = `<div class="duo">${palco(`<div class="selo some">${I.ok}</div><h1 class="some">Treino concluído</h1><p class="some">${W[k].n}. ${a === b ? 'Você fez tudo o que estava previsto.' : 'O que você fez conta.'}</p>${trio([['Duração', m ? dur(m) : '—'], ['Séries', `${a} de ${b}`], ['Na semana', `${sem} de ${meta4(cur)}`]])}`, 'feitoh')}
    <div class="folha"><div class="card brilho" style="--p:${a/b}"><div class="tit"><h2>O que você fez</h2><span class="mut">${fez.length} de ${S.length}</span></div><div class="rows">${fez.map(s => `<div class="ex"><button data-a="abrir" data-v="${s[0]}"><img src="${pic(exOf(s,cur),2)}" alt=""><span><h3>${E[exOf(s,cur)].n}</h3><small>${linha(s)}</small></span></button></div>`).join('') || '<p class="empty">Nenhuma série marcada.</p>'}${falta.length ? `<div class="nao"><small>Ficou de fora: ${falta.map(s => E[exOf(s,cur)].n).join(', ')}.</small></div>` : ''}</div></div>
    ${nums.length ? `<div class="card" style="margin-top:12px"><div class="kpi">${nums.map(x => `<div><small>${x[0]}</small><div class="big">${x[1]} <small class="mut">${x[2]}</small></div></div>`).join('')}</div></div>` : ''}${avisos(w)}
    ${w.nota ? `<h2>Anotação</h2><div class="card"><p class="nota">${esc(w.nota)}</p></div>` : ''}
@@ -184,30 +196,27 @@ function vFeito() {
 function vHoje() {
   if (wkey(cur) && Store.day(cur).w?.done && editar !== cur) return vFeito();
   const k = wkey(cur), w = Store.day(cur).w || {}, [a,b] = count(cur), S = slots(cur), nx = S.find(s => nOk(s,cur) < s[1]);
-  const sel = `<select id="troca-treino" data-c="treino" aria-label="Treino deste dia"><option value="">Descanso</option>${Object.values(MODELOS).map(m => `<optgroup label="${m.n}">${Object.values(m.a).map(x => `<option value="${x}" ${x===k?'selected':''}>${W[x].n}</option>`).join('')}</optgroup>`).join('')}</select>`;
   const prox = proximos(3);
   const pil = (a, id, t, on) => `<button class="pil" id="${id}" data-a="${a}" aria-pressed="${on}">${t} <b>${on ? 'Sim' : 'Não'}</b></button>`;
-  const hero = k ? palco(k, `<h1 class="some">${W[k].n}</h1><p class="some">${W[k].t}</p>${arc(a,b)}${trio([['Exercícios', `${S.filter(s => nOk(s,cur) === s[1]).length} de ${S.length}`], ['Tempo', clock(w) || previsto(), 'id="relogio"'], ['Na semana', `${treinosSem(cur)} de ${meta4(cur)}`]])}<div class="acts">${nx?`<button class="btn pri" data-a="comecar">${a?'Continuar':tarde(cur)?'Registrar séries':'Começar treino'}</button>`:'<button class="btn pri" data-a="irfim">Fechar treino</button>'}</div><div class="pils">${pil('curto', 'b-curto', 'Versão curta', !!w.curto)}${cur === today() || (cur < today() && w.ini) ? pil('depois', 'ja-treinei', 'Já treinei', !!w.depois) : ''}</div>`)
-    : palco('off', `<h1>Dia de descanso</h1><p>Caminhe de 10 a 15 min.</p><div class="acts"><a class="btn pri" href="#rotina" style="text-decoration:none">Ver rotina do dia</a></div>`, 'folga');
+  const hero = k ? palco(`<h1 class="some">${W[k].n}</h1><p class="some">${W[k].t}</p>${arc(a,b)}${trio([['Exercícios', `${S.filter(s => nOk(s,cur) === s[1]).length} de ${S.length}`], ['Tempo', clock(w) || previsto(), 'id="relogio"'], ['Na semana', `${treinosSem(cur)} de ${meta4(cur)}`]])}<div class="acts">${nx?`<button class="btn pri" data-a="comecar">${a?'Continuar':tarde(cur)?'Registrar séries':'Começar treino'}</button>`:'<button class="btn pri" data-a="irfim">Fechar treino</button>'}</div><div class="pils">${pil('curto', 'b-curto', 'Versão curta', !!w.curto)}${cur === today() || (cur < today() && w.ini) ? pil('depois', 'ja-treinei', 'Já treinei', !!w.depois) : ''}</div>`)
+    : palco(`<h1>Dia de descanso</h1><p>Caminhe de 10 a 15 min.</p><div class="acts"><button class="btn pri" id="b-cam" data-a="caminhar">Registrar caminhada</button></div>`, 'folga');
   const med = !tarde(cur) && w.ini && w.fim ? Math.round((w.fim - w.ini)/60000) : 0;
   const duracao = `<div class="dur"><label for="min">Duração real <small>em minutos</small></label>${medida('min', `<input id="min" data-i="min" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="m-min" value="${w.min || ''}" placeholder="${med || '—'}">`, true)}<output id="m-min">${med && !w.min ? `O cronômetro marcou ${dur(med)}. Corrija se foi diferente.` : ''}</output></div>`;
   const antes = !k || cur > today() || !tarde(cur) ? '' : `<div class="card antes"><p class="mut">${w.depois ? 'Registrando depois: sem cronômetro e sem descanso.' : 'Registro de um dia que já passou.'}</p>${duracao}</div>`;
   const list = k ? `${antes}${arruma ? vArruma(k) : `<div class="card brilho" style="--p:${b ? a/b : 0}"><div class="tit"><h2>Exercícios</h2>${w.done ? `<span class="mut">${a} de ${b} séries</span>` : '<button class="lig" id="b-ordem" data-a="ordem">Editar</button>'}</div><div class="rows">${S.map(s => { const id = exOf(s,cur), n = nOk(s,cur), ok = n === s[1]; return `<div class="ex ${ok?'ok':''}"><button data-a="abrir" data-v="${s[0]}"><img src="${pic(id,2)}" alt=""><span><h3>${E[id].n}</h3><small>${s[1]} × ${reps(s,cur)}${extra(s[0])?' · extra':''}</small><span class="dots" aria-label="${n} de ${s[1]} séries feitas">${setsOf(s,cur).map(x => `<i class="${x.ok?'on':''}"></i>`).join('')}</span></span></button><button class="tick" id="t-${s[0]}" data-a="tudo" data-v="${s[0]}" aria-pressed="${ok}" aria-label="Marcar ${E[id].n} como feito">${I.ok}</button></div>`; }).join('')}<button class="chk mais" id="b-mais" data-a="mais"><span class="add" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Adicionar exercício</span></button></div></div>`}
-   <h2>Cardio</h2><div class="card rows">${linhaCam()}<button class="chk" data-a="bike" role="checkbox" aria-checked="${!!w.bike}"><span>Bike ou esteira leve<small>10 minutos</small></span><span class="tick" aria-checked="${!!w.bike}">${I.ok}</span></button></div>
+   <h2>Cardio</h2><div class="card rows"><button class="chk" data-a="bike" role="checkbox" aria-checked="${!!w.bike}"><span>Bike ou esteira leve<small>10 minutos</small></span><span class="tick" aria-checked="${!!w.bike}">${I.ok}</span></button></div>
    <h2 id="fim">Fechar o treino</h2><div class="card fin"><div><h3 id="r-esf">Como foi o esforço?</h3><div class="seg quatro" role="group" aria-labelledby="r-esf">${ESF.map((n, i) => `<button id="esf-${i+1}" data-a="esf" data-v="${i+1}" aria-pressed="${w.esf===i+1}">${n}</button>`).join('')}</div></div>
    <div><h3>Dor lombar no treino</h3><div class="nums" role="group" aria-label="Dor lombar de 0 a 10">${nums('dor', w.dor)}</div></div>
    <button class="chk" data-a="alerta" role="checkbox" aria-checked="${!!w.alerta}" style="padding:0"><span>Senti dor descendo para a perna, formigamento ou perda de força</span><span class="tick" aria-checked="${!!w.alerta}">${I.ok}</span></button>
    ${avisos(w)}
    <label class="fld">Anotação<textarea id="nota" data-i="nota" rows="2" placeholder="Qual exercício pesou, o que trocar">${esc(w.nota)}</textarea></label>${tarde(cur) || cur > today() ? '' : duracao}
-   <button class="btn wide pri" data-a="concluir">${w.done?'Salvar e ver resumo':'Concluir treino'}</button>${w.done?'<button class="btn wide" data-a="reabrir">Ainda não terminei este treino</button>':''}</div>` : `<div class="card rows">${linhaCam()}</div>`;
+   <button class="btn wide pri" data-a="concluir">${w.done?'Salvar e ver resumo':'Concluir treino'}</button>${w.done?'<button class="btn wide" data-a="reabrir">Ainda não terminei este treino</button>':''}</div>` : '';
   $('#v-hoje').innerHTML = `<div class="duo">${hero}<div class="folha ${k ? '' : 'solta'}">${list}
-   <h2>Próximos treinos</h2><div class="fila">${prox.map(d => `<button class="wk" data-a="dia" data-v="${d}"><img src="${heroi(wkey(d))}" alt=""><span class="quando">${falta(d)}</span><b>${W[wkey(d)].n}</b><span>${W[wkey(d)].t.split(',')[0]}</span></button>`).join('')}</div>
-   <h2>Mudar o treino do dia</h2>${sel}</div></div>`;
-  $('#troca-treino').style.background = 'var(--card)'; ajustar($('#v-hoje'));
+   <h2>Próximos treinos</h2><div class="fila">${prox.map(d => `<button class="wk" data-a="dia" data-v="${d}"><img src="${heroi(wkey(d))}" alt=""><span class="quando">${falta(d)}</span><b>${W[wkey(d)].n}</b><span>${W[wkey(d)].t.split(',')[0]}</span></button>`).join('')}</div></div></div>`;
+  ajustar($('#v-hoje'));
 }
-// Caminhada: km e passos do dia, digitados. São os mesmos campos da Rotina.
+// Caminhada: km e passos do dia, digitados na Rotina.
 const camCampos = p => { const v = Store.day(cur); return `<div class="two"><label>Distância<span class="un"><input id="${p}km" data-i="km" inputmode="decimal" autocomplete="off" value="${esc(v.km)}" placeholder="0,0"><span>km</span></span></label><label>Passos no dia<input id="${p}passos" data-i="passos" inputmode="numeric" autocomplete="off" value="${esc(v.passos)}" placeholder="0"></label></div>`; };
-const linhaCam = () => `<div class="cam"><h3>Caminhada</h3>${camCampos('t-')}</div>`;
 const nomeModelo = m => `${MODELOS[m].n} ${MODELOS[m].v}x por semana`;
 // Editar treino: tirar, pôr e mudar a ordem, só no dia ou em todo treino igual.
 const soDia = () => arruma.esc === 'hoje' || cur < today();
@@ -318,7 +327,7 @@ function vRotina() {
   const ps = val(v.passos) || 0, pct = (a, b) => Math.min(100, (a || 0)/b*100);
   $('#v-rotina').innerHTML = head('Rotina') + weekStrip() + `<div class="cols">
   <div class="card"><h3>Sono</h3><p class="big" style="margin:12px 0" id="hsono">${sl===null?'—':`${Math.floor(sl)}h${pad(Math.round(sl%1*60))}`} <small class="mut">de ${Math.floor(Store.cfg.sono)}h${pad(Math.round(Store.cfg.sono%1*60))}</small></p><div class="two"><label>Dormi às<input type="time" id="s-in" data-i="in" value="${esc(v.s?.in)}"></label><label>Acordei às<input type="time" id="s-out" data-i="out" value="${esc(v.s?.out)}"></label></div></div>
-  <div class="card"><h3>Movimento</h3><p class="big" style="margin:12px 0 0" id="hpassos"><span>${num(ps, 0)}</span> <small class="mut">de ${num(Store.cfg.passos)} passos</small></p><div class="track"><i id="t-passos" style="width:${pct(ps, Store.cfg.passos)}%"></i></div>${camCampos('r-')}</div>
+  <div class="card" id="cam"><h3>Caminhada</h3><p class="big" style="margin:12px 0 0" id="hpassos"><span>${num(ps, 0)}</span> <small class="mut">de ${num(Store.cfg.passos)} passos</small></p><div class="track"><i id="t-passos" style="width:${pct(ps, Store.cfg.passos)}%"></i></div>${camCampos('r-')}</div>
   ${cartaoAl()}
   <div class="card"><h3>Alimentação</h3><div class="rows" style="padding:0">${checks('com',h)}</div></div>
   <div class="card"><h3>Hábitos do sono</h3><div class="rows" style="padding:0">${checks('sono',h)}</div></div>
@@ -337,22 +346,28 @@ const LEVE = 'Vá leve e pare antes de doer.', nDiasSeq = n => `${n} ${n === 1 ?
 let alG = 'Todos', alAberto = '';
 const ajusteAl = id => `<div class="mm"><button class="ib" id="al-menos" data-a="altempo" data-v="-15" data-id="${id}" aria-label="Menos 15 segundos" ${alSeg(id) <= 15 ? 'disabled' : ''}>−</button><b class="valor" role="status">${mmss(alSeg(id))}${AL[id].t ? '<small> por lado</small>' : ''}</b><button class="ib" id="al-mais" data-a="altempo" data-v="15" data-id="${id}" aria-label="Mais 15 segundos" ${alSeg(id) >= 300 ? 'disabled' : ''}>+</button></div>`;
 const passosAl = id => `<ol>${AL[id].c.map(c => `<li>${c}</li>`).join('')}</ol>${AL[id].x ? `<p class="aviso-al">${LEVE}</p>` : ''}`;
+const linhasAl = l => l.map(id => { const on = alAberto === id; return `<div class="al ${on ? 'on' : ''}"><button id="al-${id}" data-a="alabre" data-v="${id}" aria-expanded="${on}">${disco(id)}<span><h3>${AL[id].n}</h3>${selo(id)}</span><b>${mmss(alSeg(id))}${AL[id].t ? '<small>por lado</small>' : ''}</b></button>${on ? `<div class="aldet">${ajusteAl(id)}${passosAl(id)}</div>` : ''}</div>`; }).join('');
+const padraoAl = l => l.some(id => alSeg(id) !== AL[id].s) ? '<button class="btn wide" id="al-padrao" style="margin-top:12px" data-a="alpadrao">Voltar aos tempos originais</button>' : '';
+// Melhor resultado de hoje numa rotina: [exercícios, séries].
+const alHoje = k => Object.values(Store.day(today()).al || {}).filter(x => x.r === k).reduce((m, x) => x.n > m[0] || (x.n === m[0] && x.q > m[1]) ? [x.n, x.q] : m, [0, 0]);
 function vAlongar() {
   const [p] = sub, v = $('#v-alongar');
-  if (p && Object.hasOwn(ROT, p)) {
-    const r = ROT[p], mudou = r.l.some(id => alSeg(id) !== AL[id].s);
-    v.innerHTML = volta('alongar', r.n, `${emMin(alTotal(r.l))} min, ${r.l.length} exercícios`) + `<div class="card rows alista">${r.l.map(id => { const on = alAberto === id; return `<div class="al ${on ? 'on' : ''}"><button id="al-${id}" data-a="alabre" data-v="${id}" aria-expanded="${on}">${disco(id)}<span><h3>${AL[id].n}</h3>${selo(id)}</span><b>${mmss(alSeg(id))}${AL[id].t ? '<small>por lado</small>' : ''}</b></button>${on ? `<div class="aldet">${ajusteAl(id)}${passosAl(id)}</div>` : ''}</div>`; }).join('')}</div>
-      ${mudou ? '<button class="btn wide" id="al-padrao" style="margin-top:12px" data-a="alpadrao">Voltar aos tempos originais</button>' : ''}<div class="gruda"><button class="btn pri wide" id="al-vai" data-a="alcomecar" data-v="${p}">Começar</button></div>`;
+  if (p && p !== 'manha' && Object.hasOwn(ROT, p)) {
+    const r = ROT[p];
+    v.innerHTML = volta('alongar', r.n, `${emMin(alTotal(r.l))} min, ${r.l.length} exercícios`) + `<div class="card rows alista">${linhasAl(r.l)}</div>
+      ${padraoAl(r.l)}<div class="gruda"><button class="btn pri wide" id="al-vai" data-a="alcomecar" data-v="${p}">Começar</button></div>`;
     return; }
   if (p && Object.hasOwn(AL, p)) {
     v.innerHTML = volta('alongar', AL[p].n, AL[p].g) + `<div class="cols"><div class="card umal">${disco(p)}${selo(p)}${ajusteAl(p)}</div><div class="card"><h3>Como fazer</h3>${passosAl(p)}</div></div><div class="gruda"><button class="btn pri wide" id="al-vai" data-a="alcomecar" data-v="${p}">Começar</button></div>`;
     return; }
-  const partes = [...new Set(Object.values(AL).map(x => x.g))], n = seqAl(), cartao = ([k, r], i) => `<a class="card rot ${i ? '' : 'maior'}" href="#alongar/${k}"><span class="pilha" aria-hidden="true">${(i ? r.l.slice(0, 2) : ['gato', 'afundo', 'crianca']).map(id => disco(id)).join('')}</span><span><b>${r.n}</b><small>${emMin(alTotal(r.l))} min, ${r.l.length} exercícios</small></span></a>`;
-  v.innerHTML = `<header class="top"><h1>Alongamento</h1><div class="lado">${n ? `<a class="seq" href="#rotina" aria-label="${nDiasSeq(n)} de alongamento">${FOGO}${n}</a>` : ''}${irPerfil()}</div></header>
-    <div class="rots">${Object.entries(ROT).map(cartao).join('')}</div>
-    <h2>Por parte do corpo</h2><div class="scroll" style="margin-bottom:14px">${['Todos', ...partes].map(g => `<button class="chip" data-a="algrupo" data-v="${g}" aria-pressed="${g === alG}">${g}</button>`).join('')}</div>
-    <p class="mut" style="margin-bottom:12px"><small>“Com cuidado” é para a lombar: vá leve e pare antes de doer.</small></p>
-    <div class="alts als">${Object.keys(AL).filter(id => alG === 'Todos' || AL[id].g === alG).map(id => `<a href="#alongar/${id}">${disco(id)}<span>${AL[id].n}<small>${mmss(alSeg(id))}${AL[id].t ? ' por lado' : ''}</small>${selo(id)}</span></a>`).join('')}</div>`;
+  const r = ROT.manha, [n, q] = alHoje('manha'), nS = r.l.reduce((t, id) => t + (AL[id].t ? 2 : 1), 0), tot = r.l.length, feito = n >= tot, dias = week(today()).filter(alongou).length, seq = seqAl();
+  const partes = [...new Set(Object.values(AL).map(x => x.g))], cartao = ([k, r]) => `<a class="card rot ${alG === 'Todos' ? '' : 'larga'}" href="#alongar/${k}"><span class="pilha" aria-hidden="true">${r.l.slice(0, 2).map(id => disco(id)).join('')}</span><span><b>${r.n}</b><small>${emMin(alTotal(r.l))} min, ${r.l.length} exercícios</small></span></a>`;
+  v.innerHTML = `<div class="duo"><div class="hero palco alo"><header class="top">${oi()}<div class="lado">${seq ? `<a class="seq" href="#rotina" aria-label="${nDiasSeq(seq)} de alongamento">${FOGO}${seq}</a>` : ''}${irPerfil()}</div></header>
+    <h1 class="some">${r.n}</h1><p class="some">${feito ? 'Feito hoje' : 'Do pescoço ao quadril'}</p>${arc(Math.min(n, tot), tot, feito ? I.ok : emMin(alTotal(r.l)), feito ? 'tudo feito' : 'minutos')}
+    ${trio([['Exercícios', `${n} de ${tot}`], ['Séries', `${q} de ${nS}`], ['Na semana', `${dias} ${dias === 1 ? 'dia' : 'dias'}`]])}<div class="acts"><button class="btn pri" id="b-al" data-a="alcomecar" data-v="manha">${feito ? 'Fazer de novo' : 'Começar alongamento'}</button></div></div>
+    <div class="folha"><div class="card"><div class="tit"><h2>Exercícios</h2></div><div class="rows">${linhasAl(r.l)}</div></div>${padraoAl(r.l)}
+    <h2>Alongamentos específicos</h2><div class="scroll" style="margin-bottom:16px">${['Todos', ...partes].map(g => `<button class="chip" data-a="algrupo" data-v="${g}" aria-pressed="${g === alG}">${g}</button>`).join('')}</div>
+    <div class="alts als">${Object.entries(ROT).filter(([k, r]) => k !== 'manha' && (alG === 'Todos' || r.g.includes(alG))).map(cartao).join('')}${Object.keys(AL).filter(id => alG === 'Todos' || AL[id].g === alG).map(id => `<a href="#alongar/${id}">${disco(id)}<span>${AL[id].n}<small>${mmss(alSeg(id))}${AL[id].t ? ' por lado' : ''}</small>${selo(id)}</span></a>`).join('')}</div><p class="foot">“Com cuidado” é para a lombar: vá leve e pare antes de doer.</p></div></div>`;
 }
 // Execução guiada: um movimento por vez. Cada passo é um lado; 5 s para se posicionar, conta para baixo e segue sozinho.
 let guia = null, guiaT = null, guiaQ = 0;
@@ -492,6 +507,10 @@ const DIAS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 const volta = (para, t, small = '') => `<header class="top sub"><a class="ib" href="#${para}" aria-label="Voltar">${I.l}</a><div>${small ? `<small>${small}</small>` : ''}<h1>${t}</h1></div></header>`;
 const bloco = (href, img, t, s = '', cls = '') => `<a class="wk ${cls}" href="#plano/${href}"><img src="${img}" alt=""><b>${t}</b>${s ? `<span>${s}</span>` : ''}</a>`;
 // Endereços: #plano, #plano/modelos, #plano/ul4, #plano/fb3/f1, #plano/praticas, #plano/exercicios, #plano/evite. O botão voltar do celular funciona.
+// Sua semana: o treino de cada dia, sem passar pela tela inicial. Dia concluído não troca aqui.
+let semP = 0;
+const semanaPlano = () => `<div class="tit semt"><h2>Sua semana</h2><div class="seg" role="group" aria-label="Semana">${['Esta', 'Próxima'].map((n, i) => `<button id="sp-${i}" data-a="semplano" data-v="${i}" aria-pressed="${semP === i}">${n}</button>`).join('')}</div></div>
+  <div class="card rows">${week(add(today(), semP*7)).map(d => { const k = wkey(d), nome = `<span>${cap(fmt(d, {weekday:'long'}))}<small>${d === today() ? 'Hoje' : fmt(d, {day:'numeric', month:'long'})}</small></span>`; return `<div class="diat">${nome}${k && isDone(d) ? `<b class="feitod">${I.ok}${W[k].n}</b>` : `<select id="td-${d}" data-c="treino" data-d="${d}" aria-label="Treino de ${fmt(d, {weekday:'long', day:'numeric', month:'long'})}"><option value="">Descanso</option>${Object.values(MODELOS).map(m => `<optgroup label="${m.n}">${Object.values(m.a).map(x => `<option value="${x}" ${x === k ? 'selected' : ''}>${W[x].n}</option>`).join('')}</optgroup>`).join('')}</select>`}</div>`; }).join('')}</div>`;
 function vPlano() {
   const [p, q] = sub, at = modeloDe(today()), v = $('#v-plano'), sem = prog(today());
   if (MODELOS[p]) {
@@ -507,14 +526,14 @@ function vPlano() {
   if (p === 'exercicios') { v.innerHTML = volta('plano', 'Exercícios') + `<div class="scroll" style="margin-bottom:14px">${['Todos', ...grupos()].map(g => `<button class="chip" data-a="grupo" data-v="${g}" aria-pressed="${g===libG}">${g}</button>`).join('')}</div>
     <div class="alts">${Object.keys(E).filter(i => libG==='Todos' || E[i].g===libG).map(i => `<button data-a="info" data-v="${i}"><img loading="lazy" src="${pic(i,2)}" alt=""><span>${E[i].n}</span></button>`).join('')}</div><p class="foot">Fotos de domínio público do Free Exercise DB; bird dog e Bayesian curl são ilustrações.</p>`; return; }
   v.innerHTML = `<header class="top"><h1>Plano</h1>${irPerfil()}</header>${bloco(at, heroi(MODELOS[at].h), nomeModelo(at), `Semana ${sem}`, 'atual')}
-  <div class="blocos">${bloco('modelos', 'img/hero-l2.webp', 'Outros modelos')}${bloco('praticas', 'img/hero-off.webp', 'Boas práticas')}${bloco('exercicios', pic('puxada', 2), 'Exercícios', `${Object.keys(E).length} opções`)}${bloco('evite', `img/${AVOID[0][0]}-1.webp`, 'Evite por enquanto')}</div>`;
+  ${semanaPlano()}<h2>Modelos e exercícios</h2><div class="blocos">${bloco('modelos', 'img/hero-l2.webp', 'Outros modelos')}${bloco('praticas', 'img/hero-off.webp', 'Boas práticas')}${bloco('exercicios', pic('puxada', 2), 'Exercícios', `${Object.keys(E).length} opções`)}${bloco('evite', `img/${AVOID[0][0]}-1.webp`, 'Evite por enquanto')}</div>`;
 }
 
 /* ---------- tela Perfil ---------- */
 const TEMA = 'plano-treino-tema', CORES = {light:'#f7f4ed', dark:'#141414'};
 const tema = () => { try { return localStorage.getItem(TEMA) || ''; } catch { return ''; } };
 // O navegador pinta a barra do sistema com estas metas; no automático cada uma segue o tema do aparelho.
-function pintarBarra() { const t = tema(); $$('meta[name=theme-color]').forEach(m => m.content = tab === 'hoje' ? CORES.dark : CORES[t || (m.media.includes('dark') ? 'dark' : 'light')]); }
+function pintarBarra() { const t = tema(); $$('meta[name=theme-color]').forEach(m => m.content = tab === 'hoje' || (tab === 'alongar' && (!sub[0] || sub[0] === 'manha')) ? CORES.dark : CORES[t || (m.media.includes('dark') ? 'dark' : 'light')]); }
 // Cada campo: [chave, rótulo, unidade, mínimo, máximo, aceita vazio]
 const CAMPOS = {
   corpo: [['pesoIni','Peso inicial','kg',30,300,1],['pesoMeta','Meta de peso','kg',30,300,1]],
@@ -613,6 +632,7 @@ const A = {
   async enviar() { try { await Copia.enviar(); pintarCopia('Cópia enviada.'); } catch (e) { if (e.name !== 'AbortError') pintarCopia('Não foi possível enviar. Use “Baixar arquivo”.', true); } },
   escolher() { $('#arq').click(); }, desistir() { copia = null; pintarCopia(); },
   restaurar() { const n = Object.keys(copia.days).length, ok = Store.juntar(copia.days, copia.cfg); copia = null; recado = ok ? {t: `Pronto: ${nDias(n)} de volta.`} : {t: 'A cópia não coube na memória do aparelho. Libere espaço e tente de novo.', erro: true}; render(); $('#b-escolher').focus({preventScroll:true}); $('#copia').scrollIntoView({block:'nearest'}); },
+  caminhar() { location.hash = 'rotina'; setTimeout(() => $('#cam')?.scrollIntoView({block:'center', behavior: calmo.matches ? 'auto' : 'smooth'}), 80); }, semplano(v) { semP = +v; render(); },
   atualizar() { location.reload(); }, semconta() { try { sessionStorage.setItem('plano-treino-sem-conta', '1'); } catch {} abrirApp(); }, sincronizar() { Nuvem.sincronizar(); }, async sair() { erroConta = ''; const p = Nuvem.sair(); render(); $('#t-conta')?.focus({preventScroll:true}); await p; },
   depois() { wk(w => { if (w.depois) delete w.depois; else w.depois = true; }); if (tarde(cur)) stopRest(); render(); },
   curto() { wk(w => w.curto = !w.curto); render(); }, bike() { wk(w => w.bike = !w.bike); render(); }, alerta() { wk(w => w.alerta = !w.alerta); render(); },
@@ -651,7 +671,7 @@ const A = {
     vCrono(); $('#crono .btn.pri, #crono .btn')?.focus({preventScroll:true}); },
   alabre(v) { alAberto = alAberto === v ? '' : v; render(); mover($('.aldet'), {opacity: 0, translate: '0 -6px'}, 240); }, algrupo(v) { alG = v; const x = $('#v-alongar .scroll').scrollLeft; render(); $('#v-alongar .scroll').scrollLeft = x; },
   altempo(v, b) { const id = b.dataset.id; Store.setCfg({along: {...Store.cfg.along, [id]: Math.max(15, Math.min(300, alSeg(id) + +v))}}); render(); },
-  alpadrao() { const a = {...Store.cfg.along}; ROT[sub[0]].l.forEach(id => a[id] = AL[id].s); Store.setCfg({along: a}); render(); },
+  alpadrao() { const a = {...Store.cfg.along}; (ROT[sub[0]] || ROT.manha).l.forEach(id => a[id] = AL[id].s); Store.setCfg({along: a}); render(); },
   alcomecar: guiaAbre, gpausa() { guiaPausa(rodandoG()); }, ginfo() { guiaPainel('info'); }, gsair() { guiaPainel('sair'); }, gfecha() { guiaPainel(''); }, gfim() { guiaFim(); },
   gvai() { Alerta.preparar(); guiaSegue(false); }, gvolta() { Alerta.preparar(); const f = guia.fase === 'pausa' ? guia.era : guia.fase; guiaPasso(f === 'corre' && passoG().s*1000 - restaG() > 3000 ? guia.i : Math.max(0, guia.i - 1)); },
   metaseq(v) { Store.setCfg({metaSeq: +v}); render(); }, festaok() { $('#festa').close(); },
@@ -661,7 +681,7 @@ const A = {
   verw(v) { const d = [...week(today()), ...week(add(today(), 7))].find(d => wkey(d) === v); if (d) cur = d; location.hash = 'hoje'; },
   async copiar(_, b) { const r = resumo(), n = (x, u, k) => x === null ? 'sem registro' : num(x,k)+u, P = pesos().pop(); const t = `Check-in ${fmt(r.D[0],{day:'numeric',month:'numeric'})} a ${fmt(r.D[6],{day:'numeric',month:'numeric'})}\nTreinos: ${r.tr} de ${meta4(r.D[6])}\nSono médio: ${n(r.sono,' h')}\nDor lombar média: ${n(r.dor,' de 10')}\nPassos por dia: ${n(r.passos,'',0)}\nCaminhada: ${num(r.km)} km\nPeso: ${P?num(P[1])+' kg':'sem registro'}\nAlongamento: ${r.D.filter(alongou).length} dias\nHábitos: ${r.hab} de ${HN.length*7}\n` + r.D.filter(d => Store.day(d).w?.nota).map(d => `${fmt(d,{weekday:'short'})}: ${Store.day(d).w.nota}`).join('\n'); try { await navigator.clipboard.writeText(t); b.textContent = 'Copiado'; } catch { b.textContent = 'Não foi possível copiar'; } }
 };
-const FREE = ['ordem','abremed','segue','ampliar','dia','sem','abrir','info','fechar','irfim','ir','descanso','maisr','pular','grupo','verw','copiar','aviso','carr','tema','pesar','escolher','desistir','gpick','voltarf','editar','atualizar','alabre','algrupo','festaok'];
+const FREE = ['caminhar','semplano','ordem','abremed','segue','ampliar','dia','sem','abrir','info','fechar','irfim','ir','descanso','maisr','pular','grupo','verw','copiar','aviso','carr','tema','pesar','escolher','desistir','gpick','voltarf','editar','atualizar','alabre','algrupo','festaok'];
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (!Store.ready && !FREE.includes(b.dataset.a)) return status('Carregando seus registros…'); A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('input', e => { if (e.target.id === 'busca') { busca = e.target.value; vLista(); return; } const k = e.target.dataset.i, x = e.target.value.trim(); if (!k) return;
   if (k === 'kg' || k === 'r') { slotEdit(ficha.slot, v => v.sets[+e.target.dataset.n][k] = x); if (k === 'kg') { const n = $('#kg' + (+e.target.dataset.n+1)); if (n) n.placeholder = x; } }
@@ -670,7 +690,7 @@ document.addEventListener('input', e => { if (e.target.id === 'busca') { busca =
   else if (k === 'nota') wk(w => w.nota = e.target.value); else if (k === 'in' || k === 'out') { day(v => { v.s ??= {}; v.s[k] = x; }); const s = sleepH(cur); if (s !== null) $('#hsono').firstChild.textContent = `${Math.floor(s)}h${pad(Math.round(s%1*60))} `; }
   else day(v => v[k] = k === 'passos' ? x.replace(/\D/g,'') : k === 'km' ? x.replace(/[^\d.,]/g,'') : x);
   if (k === 'passos' && tab === 'rotina') { const n = val(Store.day(cur).passos) || 0; $('#hpassos span').textContent = num(n, 0); $('#t-passos').style.width = Math.min(100, n/Store.cfg.passos*100) + '%'; } });
-document.addEventListener('change', e => { const t = e.target, k = t.dataset.c; if (k === 'treino') { day(v => { const w = v.w || {}, parte = f => Object.fromEntries(Object.entries(w.ex || {}).filter(([s]) => extra(s) === f)), old = {...w.old, [w.key ?? wkey(cur)]: parte(false)}; v.w = {...w, key:t.value, old, ex: {...old[t.value], ...parte(true)}}; delete v.w.ordem; delete v.w.fora; }); arruma = null; render(); } if (k === 'chart') { chartEx = t.value; draw(); } if (k === 'cfg') salvarCampo(t); if (t.id === 'arq') lerCopia(t.files[0]); });
+document.addEventListener('change', e => { const t = e.target, k = t.dataset.c; if (k === 'treino') { const d = t.dataset.d; Store.edit(d, v => { const w = v.w || {}, parte = f => Object.fromEntries(Object.entries(w.ex || {}).filter(([s]) => extra(s) === f)), old = {...w.old, [w.key ?? wkey(d)]: parte(false)}; v.w = {...w, key:t.value, old, ex: {...old[t.value], ...parte(true)}}; delete v.w.ordem; delete v.w.fora; }); arruma = null; render(); } if (k === 'chart') { chartEx = t.value; draw(); } if (k === 'cfg') salvarCampo(t); if (t.id === 'arq') lerCopia(t.files[0]); });
 // Voltar do celular no alongamento: fecha o painel aberto ou pergunta antes de sair.
 $('#guia').addEventListener('cancel', e => { e.preventDefault(); if (guia) guiaPainel(guia.painel ? '' : 'sair'); });
 $('#guia').addEventListener('close', () => { if (guia) guiaFim(); });
@@ -708,6 +728,7 @@ const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagNam
 const status = m => { $('#aviso').hidden = !m; $('#aviso').textContent = m; };
 let hoje = today();
 setInterval(() => { if (today() !== hoje && !ficha && !typing()) { const era = cur === hoje; hoje = today(); if (era) { cur = hoje; render(); } }
+  const fr = $('#frase-' + tab); if (fr) { const x = frase(); if (fr.textContent !== x) fr.textContent = x; }
   const r = $('#relogio'), t = clock(Store.day(cur).w); if (r && t) r.textContent = t; pintarSegue(); }, 1000);
 document.addEventListener('scroll', e => { if (e.target.classList?.contains('carr')) setas(e.target); }, true);
 const rz = new ResizeObserver(() => { draw(); if (sub[0] === 'praticas') $$('.carr').forEach(setas); }); rz.observe($('main'));
