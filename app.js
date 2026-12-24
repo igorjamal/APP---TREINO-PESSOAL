@@ -14,8 +14,9 @@ const SEMFOTO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://w
 const meu = id => id.startsWith('meu_');
 const EVITAR = /stiff|terra|romano|curvada|good ?morning|agachamento livre|t-?bar livre/i;
 const registrar = () => { for (const [id, x] of Object.entries(Store.cfg.meus || {})) E[id] = {n: esc(x.n), g: x.g, c: [], ...(EVITAR.test(x.n) && {b: 'Parece um exercício da sua lista a evitar. Confirme com seu médico ou fisioterapeuta antes de fazer.'})}; };
+const parte = id => `<span class="parte">${E[id].g}</span>`;
 const pic = (id, i=1) => meu(id) ? SEMFOTO : `img/${E[id]?.p || id}-${i}.webp`;
-let sub = [], arruma = null, leva = null, soltou = 0, cro = null, croT = null, cur = today(), tab = 'hoje', ficha = null, libG = 'Todos', chartEx = '', editar = null, nova = false, versao = '', reg = null, olhou = 0, busca = '', gPick = 'Todos', resetAt = 0, restTot = 0, tick = null;
+let varia = 'troca', sub = [], arruma = null, leva = null, soltou = 0, cro = null, croT = null, cur = today(), tab = 'hoje', ficha = null, libG = 'Todos', chartEx = '', editar = null, nova = false, versao = '', reg = null, olhou = 0, busca = '', gPick = 'Todos', resetAt = 0, restTot = 0, tick = null;
 
 /* ---------- movimento ---------- */
 const ENTRA = 'cubic-bezier(.2,.7,.2,1)', SAI = 'cubic-bezier(.4,0,1,1)', calmo = matchMedia('(prefers-reduced-motion:reduce)');
@@ -65,11 +66,20 @@ const porTempo = s => /^s\b/.test(s[5].un || ''), doisLados = s => /por lado/.te
 // A ordem é um texto, não uma lista: a sincronização junta listas como conjuntos e perderia a posição.
 const mod = k => Store.cfg.treinos?.[k] || {};
 const setMod = (k, fn) => { const m = JSON.parse(JSON.stringify(mod(k))); fn(m); Store.setCfg({treinos: {...Store.cfg.treinos, [k]: m}}); };
-// Quem não está na ordem escolhida entra no fim do seu grupo: core leve, composto, isolado ou core forte.
+// Quem não está na ordem escolhida entra no fim do seu bloco; os blocos nunca se misturam (agrupar, em data.js).
 function ordenar(l, ordem) {
-  const o = ordem ? ordem.split(',') : [], r = ordem ? l.filter(x => o.includes(x.s[0])).sort((a, b) => o.indexOf(a.s[0]) - o.indexOf(b.s[0])) : l.filter(x => x.base);
-  for (const x of l.filter(x => !r.includes(x))) { let i = 0; r.forEach((y, j) => { if (classe(y.id) <= classe(x.id)) i = j + 1; }); r.splice(i, 0, x); }
-  return r.map(x => x.s);
+  l = l.map(x => ({...x, casa: x.s[4][0]}));
+  if (!ordem) return agrupar(l).map(x => x.s);
+  const o = ordem.split(','), r = l.filter(x => o.includes(x.s[0])).sort((a, b) => o.indexOf(a.s[0]) - o.indexOf(b.s[0]));
+  for (const x of l.filter(x => !r.includes(x))) { const meu = r.filter(y => parteDe(y.id) === parteDe(x.id)), antes = meu.filter(y => classe(y.id) <= classe(x.id)).pop(); r.splice(antes ? r.indexOf(antes) + 1 : meu.length ? r.indexOf(meu[0]) : r.length, 0, x); }
+  return agrupar(r, true).map(x => x.s);
+}
+// Leva um exercício até a posição j. Dentro do bloco, só ele anda; fora, o bloco inteiro passa para o outro lado.
+function levar(l, sid, j) {
+  const S = Object.fromEntries(slots(cur).map(s => [s[0], parteDe(exOf(s, cur))])), i = l.indexOf(sid), b = S[sid], alvo = S[l[j]];
+  if (alvo === b) { const r = l.filter(x => x !== sid); r.splice(j, 0, sid); return r; }
+  const r = l.filter(x => S[x] !== b), k = j < i ? r.findIndex(x => S[x] === alvo) : r.findLastIndex(x => S[x] === alvo) + 1;
+  r.splice(k, 0, ...l.filter(x => S[x] === b)); return r;
 }
 // Exercícios do dia: os do treino (com trocas e mudanças) e os adicionados só hoje, que ficam em w.mais.
 function slots(d, tudo) {
@@ -187,7 +197,7 @@ function vFeito() {
   const linha = s => { const o = setsOf(s, cur).filter(x => x.ok), t = o.map(uma).filter(Boolean).join(', '); return `${o.length} ${o.length === 1 ? 'série' : 'séries'}${t ? `: ${t}` : ''}`; };
   const nums = [kg && ['Carga total', num(kg, 0), 'kg'], w.esf && ['Esforço', ESF[w.esf-1], ''], w.dor !== undefined && ['Dor lombar', w.dor, 'de 10']].filter(Boolean);
   $('#v-hoje').innerHTML = `<div class="duo">${palco(`<div class="selo some">${I.ok}</div><h1 class="some">Treino concluído</h1><p class="some">${W[k].n}. ${a === b ? 'Você fez tudo o que estava previsto.' : 'O que você fez conta.'}</p>${trio([['Duração', m ? dur(m) : '—'], ['Séries', `${a} de ${b}`], ['Na semana', `${sem} de ${meta4(cur)}`]])}`, 'feitoh')}
-   <div class="folha"><div class="card brilho" style="--p:${a/b}"><div class="tit"><h2>O que você fez</h2><span class="mut">${fez.length} de ${S.length}</span></div><div class="rows">${fez.map(s => `<div class="ex"><button data-a="abrir" data-v="${s[0]}"><img src="${pic(exOf(s,cur),2)}" alt=""><span><h3>${E[exOf(s,cur)].n}</h3><small>${linha(s)}</small></span></button></div>`).join('') || '<p class="empty">Nenhuma série marcada.</p>'}${falta.length ? `<div class="nao"><small>Ficou de fora: ${falta.map(s => E[exOf(s,cur)].n).join(', ')}.</small></div>` : ''}</div></div>
+   <div class="folha"><div class="card brilho" style="--p:${a/b}"><div class="tit"><h2>O que você fez</h2><span class="mut">${fez.length} de ${S.length}</span></div><div class="rows">${fez.map(s => `<div class="ex"><button data-a="abrir" data-v="${s[0]}"><img src="${pic(exOf(s,cur),2)}" alt=""><span><h3>${E[exOf(s,cur)].n}</h3><small class="sob">${parte(exOf(s,cur))}${linha(s)}</small></span></button></div>`).join('') || '<p class="empty">Nenhuma série marcada.</p>'}${falta.length ? `<div class="nao"><small>Ficou de fora: ${falta.map(s => E[exOf(s,cur)].n).join(', ')}.</small></div>` : ''}</div></div>
    ${nums.length ? `<div class="card" style="margin-top:12px"><div class="kpi">${nums.map(x => `<div><small>${x[0]}</small><div class="big">${x[1]} <small class="mut">${x[2]}</small></div></div>`).join('')}</div></div>` : ''}${avisos(w)}
    ${w.nota ? `<h2>Anotação</h2><div class="card"><p class="nota">${esc(w.nota)}</p></div>` : ''}
    ${prox ? `<h2>Próximo treino</h2><div class="card rows"><button class="chk" data-a="dia" data-v="${prox}"><span>${W[wkey(prox)].n}<small>${quando(prox)}</small></span><span class="mut">${W[wkey(prox)].t.split(',')[0]}</span></button></div>` : ''}
@@ -203,7 +213,7 @@ function vHoje() {
   const med = !tarde(cur) && w.ini && w.fim ? Math.round((w.fim - w.ini)/60000) : 0;
   const duracao = `<div class="dur"><label for="min">Duração real <small>em minutos</small></label>${medida('min', `<input id="min" data-i="min" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="m-min" value="${w.min || ''}" placeholder="${med || '—'}">`, true)}<output id="m-min">${med && !w.min ? `O cronômetro marcou ${dur(med)}. Corrija se foi diferente.` : ''}</output></div>`;
   const antes = !k || cur > today() || !tarde(cur) ? '' : `<div class="card antes"><p class="mut">${w.depois ? 'Registrando depois: sem cronômetro e sem descanso.' : 'Registro de um dia que já passou.'}</p>${duracao}</div>`;
-  const list = k ? `${antes}${arruma ? vArruma(k) : `<div class="card brilho" style="--p:${b ? a/b : 0}"><div class="tit"><h2>Exercícios</h2>${w.done ? `<span class="mut">${a} de ${b} séries</span>` : '<button class="lig" id="b-ordem" data-a="ordem">Editar</button>'}</div><div class="rows">${S.map(s => { const id = exOf(s,cur), n = nOk(s,cur), ok = n === s[1]; return `<div class="ex ${ok?'ok':''}"><button data-a="abrir" data-v="${s[0]}"><img src="${pic(id,2)}" alt=""><span><h3>${E[id].n}</h3><small>${s[1]} × ${reps(s,cur)}${extra(s[0])?' · extra':''}</small><span class="dots" aria-label="${n} de ${s[1]} séries feitas">${setsOf(s,cur).map(x => `<i class="${x.ok?'on':''}"></i>`).join('')}</span></span></button><button class="tick" id="t-${s[0]}" data-a="tudo" data-v="${s[0]}" aria-pressed="${ok}" aria-label="Marcar ${E[id].n} como feito">${I.ok}</button></div>`; }).join('')}<button class="chk mais" id="b-mais" data-a="mais"><span class="add" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Adicionar exercício</span></button></div></div>`}
+  const list = k ? `${antes}${arruma ? vArruma(k) : `<div class="card brilho" style="--p:${b ? a/b : 0}"><div class="tit"><h2>Exercícios</h2>${w.done ? `<span class="mut">${a} de ${b} séries</span>` : '<button class="lig" id="b-ordem" data-a="ordem">Editar</button>'}</div><div class="rows">${S.map(s => { const id = exOf(s,cur), n = nOk(s,cur), ok = n === s[1]; return `<div class="ex ${ok?'ok':''}"><button data-a="abrir" data-v="${s[0]}"><img src="${pic(id,2)}" alt=""><span><h3>${E[id].n}</h3><small class="sob">${parte(id)}${s[1]} × ${reps(s,cur)}${extra(s[0])?' · extra':''}</small><span class="dots" aria-label="${n} de ${s[1]} séries feitas">${setsOf(s,cur).map(x => `<i class="${x.ok?'on':''}"></i>`).join('')}</span></span></button><button class="tick" id="t-${s[0]}" data-a="tudo" data-v="${s[0]}" aria-pressed="${ok}" aria-label="Marcar ${E[id].n} como feito">${I.ok}</button></div>`; }).join('')}<button class="chk mais" id="b-mais" data-a="mais"><span class="add" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Adicionar exercício</span></button></div></div>`}
    <h2>Cardio</h2><div class="card rows"><button class="chk" data-a="bike" role="checkbox" aria-checked="${!!w.bike}"><span>Bike ou esteira leve<small>10 minutos</small></span><span class="tick" aria-checked="${!!w.bike}">${I.ok}</span></button></div>
    <h2 id="fim">Fechar o treino</h2><div class="card fin"><div><h3 id="r-esf">Como foi o esforço?</h3><div class="seg quatro" role="group" aria-labelledby="r-esf">${ESF.map((n, i) => `<button id="esf-${i+1}" data-a="esf" data-v="${i+1}" aria-pressed="${w.esf===i+1}">${n}</button>`).join('')}</div></div>
    <div><h3>Dor lombar no treino</h3><div class="nums" role="group" aria-label="Dor lombar de 0 a 10">${nums('dor', w.dor)}</div></div>
@@ -221,13 +231,15 @@ const nomeModelo = m => `${MODELOS[m].n} ${MODELOS[m].v}x por semana`;
 // Editar treino: tirar, pôr e mudar a ordem, só no dia ou em todo treino igual.
 const soDia = () => arruma.esc === 'hoje' || cur < today();
 const SOBE = '<svg viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg>', DESCE = '<svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg>';
+// Core leve abre e core forte fecha: ninguém passa por eles.
+const podeIr = (S, i, j) => { if (!S[j]) return false; const a = parteDe(exOf(S[i], cur)), b = parteDe(exOf(S[j], cur)); return a === b || (typeof a === 'string' && typeof b === 'string'); };
 function vArruma(k) {
   const S = slots(cur), w = Store.day(cur).w || {}, m = mod(k), n = W[k].n;
   const fora = [...W[k].s.map(s => [s[0], w.ex?.[s[0]]?.id || s[4][0]]), ...Object.entries(m.mais || {}).filter(([, x]) => E[x.id]).map(([sid, x]) => [sid, x.id])].filter(([sid]) => w.fora?.[sid] || (m.fora?.[sid] <= cur && !(m.volta?.[sid] <= cur)));
   return `<div class="card" id="arruma"><div class="tit"><h2>Editar treino</h2><button class="btn pri" id="b-pronto" data-a="ordem">Pronto</button></div>
     ${cur < today() ? '' : `<div class="seg duas" role="group" aria-label="Onde a mudança vale">${[['sempre', `Todo ${n}`], ['hoje', cur === today() ? 'Só hoje' : 'Só neste dia']].map(([v, t]) => `<button id="esc-${v}" data-a="escopo" data-v="${v}" aria-pressed="${arruma.esc === v}">${t}</button>`).join('')}</div>`}
-    <div class="lista">${S.map((s, i) => { const id = exOf(s, cur), nm = E[id].n, on = arruma.pego === s[0]; return `<div class="mv ${on ? 'on' : ''}" data-s="${s[0]}"><button class="grip" id="g-${s[0]}" data-a="pego" data-v="${s[0]}" aria-expanded="${on}" aria-label="Mover ${nm}, ${i + 1} de ${S.length}"><img src="${pic(id, 2)}" alt=""><span>${nm}</span><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button><button class="ib" data-a="fora" data-v="${s[0]}" aria-label="Tirar ${nm}">${I.x}</button>
-      ${on ? `<div class="sd"><button class="btn" id="sobe" data-a="mover" data-v="-1" ${i ? '' : 'disabled'}>${SOBE}Subir</button><button class="btn" id="desce" data-a="mover" data-v="1" ${i < S.length - 1 ? '' : 'disabled'}>${DESCE}Descer</button></div>` : ''}</div>`; }).join('') || '<p class="empty">Nenhum exercício.</p>'}</div>
+    <div class="lista">${S.map((s, i) => { const id = exOf(s, cur), nm = E[id].n, on = arruma.pego === s[0]; return `<div class="mv ${on ? 'on' : ''}" data-s="${s[0]}"><button class="grip" id="g-${s[0]}" data-a="pego" data-v="${s[0]}" aria-expanded="${on}" aria-label="Mover ${nm}, ${i + 1} de ${S.length}"><img src="${pic(id, 2)}" alt=""><span>${nm}<br>${parte(id)}</span><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button><button class="ib" data-a="fora" data-v="${s[0]}" aria-label="Tirar ${nm}">${I.x}</button>
+      ${on ? `<div class="sd"><button class="btn" id="sobe" data-a="mover" data-v="-1" ${podeIr(S, i, i - 1) ? '' : 'disabled'}>${SOBE}Subir</button><button class="btn" id="desce" data-a="mover" data-v="1" ${podeIr(S, i, i + 1) ? '' : 'disabled'}>${DESCE}Descer</button></div>` : ''}</div>`; }).join('') || '<p class="empty">Nenhum exercício.</p>'}</div>
     <div class="botoes"><button class="btn" id="b-mais" data-a="mais">Adicionar exercício</button>${m.ordem || w.ordem ? '<button class="btn" id="b-padrao" data-a="padrao">Ordem padrão</button>' : ''}</div>
     ${fora.length ? `<h3 style="margin:20px 0 10px">Fora do treino</h3><div class="pilhas">${fora.map(([sid, id]) => `<button class="chip" data-a="volta" data-v="${sid}" aria-label="Pôr ${E[id].n} de volta">+ ${E[id].n}</button>`).join('')}</div>` : ''}</div>`;
 }
@@ -270,17 +282,27 @@ function croPasso() {
 }
 const croPrep = () => Object.assign(cro, {fase: 'prep', ate: Date.now() + PREPARO*1000, acum: 0, fim: false});
 function croPara() { if (!cro) return; cro = null; clearInterval(croT); Alerta.tela(false); vCrono(); }
+// Texto curto logo abaixo da foto. Quem fecha uma vez continua com ele fechado neste aparelho.
+const COMO = 'plano-treino-como';
+const comoAberto = () => { try { return localStorage.getItem(COMO) !== 'fechado'; } catch { return true; } };
+const comoFazer = id => { const x = E[id]; return `<details class="card como" ${comoAberto() ? 'open' : ''}><summary><h3>Como fazer</h3><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></summary>${x.c.length ? `<ol>${x.c.map(c => `<li>${c}</li>`).join('')}</ol>` : ''}<p><b>Boa prática:</b> ${BOA[x.g]}</p>${x.b ? `<p><b>${x.c.length ? 'Cuidado' : 'Atenção'}:</b> ${x.b}</p>` : ''}${x.p ? `<p class="mut"><small>Foto de um exercício parecido: ${E[x.p].n}.</small></p>` : ''}</details>`; };
+$('#ficha').addEventListener('toggle', e => { if (e.target.matches?.('.como')) try { e.target.open ? localStorage.removeItem(COMO) : localStorage.setItem(COMO, 'fechado'); } catch {} }, true);
+// Variações do exercício: as do lugar ou, nos adicionados, as da lista a que ele pertence.
+const opcoes = s => s[4].length > 1 ? s[4] : Object.values(O).find(l => l.includes(s[4][0])) || Object.keys(E).filter(i => E[i].g === E[s[4][0]].g);
+function vVaria(s, id) { const tem = new Set(slots(cur).map(x => exOf(x, cur))), soma = varia === 'soma';
+  return opcoes(s).filter(o => !soma || o !== id).map(o => `<button data-a="${soma ? 'somar' : 'trocar'}" data-v="${o}" aria-pressed="${soma ? tem.has(o) : o===id}"><img loading="lazy" src="${pic(o,2)}" alt=""><span>${E[o].n}<br>${parte(o)}${tem.has(o) && o !== id ? '<small>Já está no treino</small>' : ''}</span></button>`).join(''); }
+const sempreTem = id => { const m = mod(wkey(cur)); return Object.entries(m.mais || {}).some(([sid, x]) => x.id === id && !m.fora?.[sid]); };
 function vFicha() {
   if (cro && cro.slot !== ficha.slot) croPara();
   if (ficha.pick) return vPick();
   const S = slots(cur), ix = S.findIndex(x => x[0] === ficha.slot), s = S[ix], id = s ? exOf(s,cur) : ficha.id, x = E[id];
   $('#ficha-in').innerHTML = `<div class="bar"><button class="ib" data-a="fechar" aria-label="Fechar">${I.x}</button>${s?`<span class="mut">${ix+1} de ${S.length}</span><div style="display:flex;gap:8px"><button class="ib" data-a="ir" data-v="-1" aria-label="Exercício anterior" ${ix?'':'disabled'}>${I.l}</button><button class="ib" data-a="ir" data-v="1" aria-label="Próximo exercício" ${ix<S.length-1?'':'disabled'}>${I.r}</button></div>`:''}</div>
-  ${meu(id)?'':`<button class="pair" data-a="ampliar" aria-expanded="false" aria-label="Ampliar fotos"><span><img src="${pic(id,1)}" alt="${x.n}, posição inicial"><span>Início</span></span><span><img src="${pic(id,2)}" alt="${x.n}, posição final"><span>Fim</span></span></button>`}
-  <h1 style="font-size:28px">${x.n}</h1><p class="mut" style="margin:4px 0 16px">${x.g}${s?` · ${s[1]} séries de ${reps(s,cur)}`:''}</p>
+  ${meu(id)?'':`<button class="pair" data-a="ampliar" aria-expanded="false" aria-label="Ver início e fim lado a lado"><span><img src="${pic(id,1)}" alt="${x.n}, posição inicial"><span>Início</span></span><span><img src="${pic(id,2)}" alt="${x.n}, posição final"><span>Fim</span></span></button>`}
+  <h1 style="font-size:28px">${x.n}</h1><p class="mut sob" style="margin:8px 0 16px">${parte(id)}${s?`${s[1]} séries de ${reps(s,cur)}`:''}</p>
+  ${comoFazer(id)}
   ${s && porTempo(s)?'<div class="card" id="crono"></div>':''}${s?`<div class="card" style="padding-block:10px 4px"><div id="sets"></div><p class="tip">${esc(advice(s,id,cur))}</p></div><div class="card pausa"><div class="tit"><h3>Descanso</h3><button class="btn" id="b-pausa" data-a="descanso" data-v="${pausaDe(s)}">Iniciar</button></div>${medida('pausa', `<button class="valor" id="v-pausa" data-a="abremed" aria-expanded="false" aria-label="Ajustar o tempo de descanso">${mmss(pausaDe(s))}</button>`, false)}</div>`:''}
-  ${x.c.length || x.b?`<h2>Como fazer</h2><div class="card"><ol>${x.c.map(c => `<li>${c}</li>`).join('')}</ol>${x.b?`<p class="tip" style="margin-top:12px;padding-bottom:0"><b style="font-weight:600">Lombar:</b> ${x.b}</p>`:''}</div>`:''}
-  ${s && s[4].length>1?`<h2>Trocar por</h2><div class="alts">${s[4].map(o => `<button data-a="trocar" data-v="${o}" aria-pressed="${o===id}"><img src="${pic(o,2)}" alt=""><span>${E[o].n}</span></button>`).join('')}</div>`:''}
-  ${s?`<div class="botoes"><button class="btn" data-a="outro">Trocar por outro exercício</button>${extra(s[0])?'<button class="btn" data-a="tirar">Tirar do treino</button>':''}</div>`:''}
+  ${s && extra(s[0])?`<div class="botoes">${sempreTem(id)?`<p class="mut">Entra em todo ${W[wkey(cur)].n} a partir do próximo.</p>`:`<button class="btn" id="b-sempre" data-a="sempre" data-v="${id}">Repetir em todo ${W[wkey(cur)].n}</button>`}<button class="btn" data-a="tirar">Tirar do treino</button></div>`:''}
+  ${s?`<h2>Variações</h2><div class="seg duas" role="group" aria-label="O que fazer com a variação">${[['troca','Trocar'],['soma','Fazer as duas']].map(([v, t]) => `<button id="va-${v}" data-a="varia" data-v="${v}" aria-pressed="${varia===v}">${t}</button>`).join('')}</div><div class="alts" id="variacoes">${vVaria(s, id)}</div><div class="botoes"><button class="btn" id="b-outro" data-a="outro">${varia==='soma'?'Adicionar':'Trocar por'} outro exercício</button></div>`:''}
   ${s?`<button class="btn pri wide" style="margin-top:24px" data-a="${ix<S.length-1?'ir':'irfim'}" data-v="1">${ix<S.length-1?'Próximo: '+E[exOf(S[ix+1],cur)].n:'Fechar treino'}</button>`:''}`;
   if (s) vSets();
 }
@@ -288,12 +310,12 @@ function vFicha() {
 const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const grupos = () => [...new Set(Object.values(E).map(x => x.g))];
 function vLista() {
-  const q = semAcento(busca.trim()), tem = new Set(slots(cur).map(s => exOf(s, cur))), l = Object.keys(E).filter(i => (gPick === 'Todos' || E[i].g === gPick) && (!q || semAcento(E[i].n + ' ' + E[i].g).includes(q)));
-  $('#lista').innerHTML = l.map(i => `<button data-a="pegar" data-v="${i}" aria-pressed="${tem.has(i)}"><img loading="lazy" src="${pic(i,2)}" alt=""><span>${E[i].n}${tem.has(i) ? '<small>Já está no treino</small>' : ''}</span></button>`).join('') || '<p class="empty">Nenhum exercício com esse nome. Crie o seu abaixo.</p>';
+  const q = semAcento(busca.trim()), tem = new Set(slots(cur).map(s => exOf(s, cur))), l = Object.keys(E).filter(i => (gPick === 'Todos' || E[i].g === gPick) && (!q || q.split(/\s+/).every(p => semAcento(`${E[i].n} ${E[i].g} ${E[i].a || ''}`).includes(p))));
+  $('#lista').innerHTML = l.map(i => `<button data-a="pegar" data-v="${i}" aria-pressed="${tem.has(i)}"><img loading="lazy" src="${pic(i,2)}" alt=""><span>${E[i].n}<br>${parte(i)}${tem.has(i) ? '<small>Já está no treino</small>' : ''}</span></button>`).join('') || '<p class="empty">Nenhum exercício com esse nome. Crie o seu abaixo.</p>';
 }
 function vPick() {
-  const s = slots(cur).find(x => x[0] === ficha.pick);
-  $('#ficha-in').innerHTML = `<div class="bar"><button class="ib" data-a="${s?'voltarf':'fechar'}" aria-label="${s?'Voltar':'Fechar'}">${s?I.l:I.x}</button></div>
+  const s = slots(cur).find(x => x[0] === ficha.pick), vem = s || ficha.de;
+  $('#ficha-in').innerHTML = `<div class="bar"><button class="ib" data-a="${vem?'voltarf':'fechar'}" aria-label="${vem?'Voltar':'Fechar'}">${vem?I.l:I.x}</button></div>
   <h1 style="font-size:28px">${s?'Trocar exercício':'Adicionar exercício'}</h1><p class="mut" style="margin:4px 0 16px">${s?`No lugar de ${E[exOf(s,cur)].n}, só neste dia`:arruma && !soDia() ? `Entra em todo ${W[wkey(cur)].n}` : 'Só no treino deste dia'}</p>
   <input id="busca" type="search" placeholder="Buscar exercício" aria-label="Buscar exercício" autocomplete="off" value="${esc(busca)}">
   <div class="scroll" style="margin-block:12px 16px">${['Todos', ...grupos()].map(g => `<button class="chip" data-a="gpick" data-v="${g}" aria-pressed="${g===gPick}">${g}</button>`).join('')}</div>
@@ -515,7 +537,7 @@ function vPlano() {
   const [p, q] = sub, at = modeloDe(today()), v = $('#v-plano'), sem = prog(today());
   if (MODELOS[p]) {
     const m = MODELOS[p], tem = Object.values(m.a).includes(q);
-    if (tem) { v.innerHTML = volta('plano/' + p, W[q].n, m.n) + `<div class="card rows">${W[q].s.map(s => `<div class="ex"><button data-a="info" data-v="${s[4][0]}"><img src="${pic(s[4][0], 2)}" alt=""><span><h3>${E[s[4][0]].n}</h3><small>${s[1]} × ${reps(s, today())}</small></span></button></div>`).join('')}</div>`; return; }
+    if (tem) { v.innerHTML = volta('plano/' + p, W[q].n, m.n) + `<div class="card rows">${W[q].s.map(s => `<div class="ex"><button data-a="info" data-v="${s[4][0]}"><img src="${pic(s[4][0], 2)}" alt=""><span><h3>${E[s[4][0]].n}</h3><small class="sob">${parte(s[4][0])}${s[1]} × ${reps(s, today())}</small></span></button></div>`).join('')}</div>`; return; }
     v.innerHTML = volta(p === at ? 'plano' : 'plano/modelos', m.n, `${m.v}x por semana`) + (p === at ? `<div class="card" style="margin-bottom:16px"><div class="two"><span>Semana ${sem}</span><span class="mut" style="text-align:right">${sem <= 6 ? 'de 6' : ''}</span></div><div class="track" style="margin-bottom:0"><i style="width:${Math.min(100, sem/6*100)}%"></i></div></div>` : `<p class="mut" style="margin-bottom:16px">${m.d || ''}</p>`)
       + `<div class="cols">${Object.entries(m.a).map(([d, k]) => { const c = `<img src="${heroi(k)}" alt=""><small style="color:inherit">${DIAS[d]}</small><b>${W[k].n}</b><span>${W[k].t}</span>`; return p === at ? `<button class="wk" data-a="verw" data-v="${k}">${c}</button>` : `<a class="wk" href="#plano/${p}/${k}">${c}</a>`; }).join('')}</div>
       ${p === at ? '' : `<button class="btn pri wide" id="b-modelo" style="margin-top:20px" data-a="modelo" data-v="${p}">Usar este plano</button><p class="mut" style="margin-top:10px;text-align:center"><small>Vale a partir de hoje. Seus registros continuam.</small></p>`}`;
@@ -524,7 +546,7 @@ function vPlano() {
   if (p === 'praticas') { v.innerHTML = volta('plano', 'Boas práticas') + DICAS.map(dicas).join('') + dicas(FORA) + '<p class="foot">Este material organiza o treino e não substitui médico, fisioterapeuta ou educador físico. Estrutura baseada no vídeo “How to build the perfect upper lower”, de Samuel Meller.</p>'; $$('.carr').forEach(setas); return; }
   if (p === 'evite') { v.innerHTML = volta('plano', 'Evite por enquanto') + `<div class="card"><p style="margin-bottom:16px">Nestes, a lombar segura a carga. Reavalie em 2 a 3 meses com um fisioterapeuta.</p><div class="no">${AVOID.map(a => `<div><img src="img/${a[0]}-1.webp" alt=""><span>${a[1]}</span></div>`).join('')}</div></div>`; return; }
   if (p === 'exercicios') { v.innerHTML = volta('plano', 'Exercícios') + `<div class="scroll" style="margin-bottom:14px">${['Todos', ...grupos()].map(g => `<button class="chip" data-a="grupo" data-v="${g}" aria-pressed="${g===libG}">${g}</button>`).join('')}</div>
-    <div class="alts">${Object.keys(E).filter(i => libG==='Todos' || E[i].g===libG).map(i => `<button data-a="info" data-v="${i}"><img loading="lazy" src="${pic(i,2)}" alt=""><span>${E[i].n}</span></button>`).join('')}</div><p class="foot">Fotos de domínio público do Free Exercise DB; bird dog e Bayesian curl são ilustrações.</p>`; return; }
+    <div class="alts">${Object.keys(E).filter(i => libG==='Todos' || E[i].g===libG).map(i => `<button data-a="info" data-v="${i}"><img loading="lazy" src="${pic(i,2)}" alt=""><span>${E[i].n}<br>${parte(i)}</span></button>`).join('')}</div><p class="foot">Fotos de domínio público do Free Exercise DB; bird dog e Bayesian curl são ilustrações.</p>`; return; }
   v.innerHTML = `<header class="top"><h1>Plano</h1>${irPerfil()}</header>${bloco(at, heroi(MODELOS[at].h), nomeModelo(at), `Semana ${sem}`, 'atual')}
   ${semanaPlano()}<h2>Modelos e exercícios</h2><div class="blocos">${bloco('modelos', 'img/hero-l2.webp', 'Outros modelos')}${bloco('praticas', 'img/hero-off.webp', 'Boas práticas')}${bloco('exercicios', pic('puxada', 2), 'Exercícios', `${Object.keys(E).length} opções`)}${bloco('evite', `img/${AVOID[0][0]}-1.webp`, 'Evite por enquanto')}</div>`;
 }
@@ -622,7 +644,10 @@ const A = {
   ir(v) { const S = slots(cur), i = S.findIndex(s => s[0] === ficha.slot) + +v; if (S[i]) openF({slot:S[i][0]}, +v); },
   serie(v) { croPara(); const s = slots(cur).find(x => x[0] === ficha.slot), on = !setsOf(s,cur)[v].ok; mark(ficha.slot, +v, on); render(); if (on && Store.ready && !tarde(cur) && !Store.day(cur).w?.done) { const [a,b] = count(cur); a < b ? rest(pausaDe(s)) : stopRest(); } },
   tudo(v) { const s = slots(cur).find(x => x[0] === v), on = nOk(s,cur) < s[1]; for (let i = 0; i < s[1]; i++) if (!!setsOf(s,cur)[i].ok !== on) mark(v, i, on); render(); },
-  trocar(v) { slotEdit(ficha.slot, e => { if (e.id !== v) { e.old = {...e.old, [e.id]: e.sets}; e.id = v; e.sets = e.old[v] || e.sets.map(() => ({})); } }); const y = $('#ficha').scrollTop; vFicha(); render(); $('#ficha').scrollTop = y > 300 ? 0 : y; surgir([...$('#ficha-in').children].slice(1, 3), '0 4px', 240, 30); },
+  varia(v) { varia = v; const s = slots(cur).find(x => x[0] === ficha.slot); $('#variacoes').innerHTML = vVaria(s, exOf(s, cur)); ['troca', 'soma'].forEach(x => $('#va-' + x).setAttribute('aria-pressed', x === v)); $('#b-outro').textContent = `${v === 'soma' ? 'Adicionar' : 'Trocar por'} outro exercício`; surgir([...$('#variacoes').children], '0 4px', 240, 30); },
+  somar(v) { ficha = {pick:'mais'}; A.pegar(v); },
+  sempre(v) { const depois = add(cur > today() ? cur : today(), 1); setMod(wkey(cur), m => { m.mais ??= {}; m.mais['m' + (Math.max(0, ...Object.keys(m.mais).map(x => +x.slice(1))) + 1)] = {id: v, desde: depois}; }); const y = $('#ficha').scrollTop; vFicha(); render(); $('#ficha').scrollTop = y; },
+  trocar(v) { { const ja = slots(cur).find(s => s[0] !== ficha.slot && exOf(s, cur) === v); if (ja) return openF({slot:ja[0]}); } slotEdit(ficha.slot, e => { if (e.id !== v) { e.old = {...e.old, [e.id]: e.sets}; e.id = v; e.sets = e.old[v] || e.sets.map(() => ({})); } }); const y = $('#ficha').scrollTop; vFicha(); render(); $('#ficha').scrollTop = y > 300 ? 0 : y; surgir([...$('#ficha-in').children].slice(1, 3), '0 4px', 240, 30); },
   ampliar: (_, b) => { b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true'); [...b.children].forEach((e, i) => mover(e, {opacity: .4, scale: .98}, 260, {delay: i*40})); },
   descanso: v => rest(+v), maisr: v => addRest(+v), pular: stopRest,
   aviso() { Alerta.alternar(); render(); },
@@ -641,7 +666,7 @@ const A = {
   reabrir() { wk(w => { delete w.done; delete w.fim; }); editar = null; render(); scrollTo(0,0); },
   editar() { editar = cur; render(); scrollTo(0,0); entrar(); },
   esf(v) { wk(w => { if (w.esf === +v) delete w.esf; else w.esf = +v; }); render(); },
-  mais() { busca = ''; gPick = 'Todos'; openF({pick:'mais'}); }, outro() { const s = ficha.slot; busca = ''; gPick = E[exOf(slots(cur).find(x => x[0] === s), cur)].g; openF({pick:s}); }, voltarf() { openF({slot:ficha.pick}); },
+  mais() { busca = ''; gPick = 'Todos'; openF({pick:'mais'}); }, outro() { const s = ficha.slot; busca = ''; gPick = E[exOf(slots(cur).find(x => x[0] === s), cur)].g; openF(varia === 'soma' ? {pick:'mais', de:s} : {pick:s}); }, voltarf() { openF({slot:ficha.de || ficha.pick}); },
   gpick(v) { gPick = v; $$('#ficha-in .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.v === v)); vLista(); },
   pegar(v) {
     const ja = slots(cur).find(s => exOf(s, cur) === v); if (ja) return openF({slot:ja[0]});
@@ -655,7 +680,7 @@ const A = {
   tirar() { const s = ficha.slot; $('#ficha').close(); wk(w => { w.mais = w.mais.filter(x => x !== s); delete w.ex[s]; }); render(); },
   ordem() { arruma = arruma ? null : {esc: 'sempre', pego: ''}; render(); const l = $(arruma ? '#b-pronto' : '#b-ordem'); l?.focus({preventScroll:true}); if (arruma) surgir([$('#arruma')], '0 6px', 260); },
   escopo(v) { arruma.esc = v; render(); }, pego(v) { if (Date.now() - soltou < 350) return; arruma.pego = arruma.pego === v ? '' : v; render(); },
-  mover(v) { const l = slots(cur).map(s => s[0]), i = l.indexOf(arruma.pego), j = i + +v; if (i < 0 || !(j in l)) return; [l[i], l[j]] = [l[j], l[i]]; const y = $(`.mv[data-s="${arruma.pego}"]`).getBoundingClientRect().top; porOrdem(l); render(); const r = $(`.mv[data-s="${arruma.pego}"]`), dy = y - r.getBoundingClientRect().top; mover(r, {translate: `0 ${dy}px`}, 220); if (!document.activeElement || document.activeElement === document.body) $('#g-' + arruma.pego).focus({preventScroll:true}); },
+  mover(v) { const S = slots(cur); let l = S.map(s => s[0]); const i = l.indexOf(arruma.pego), j = i + +v; if (i < 0 || !podeIr(S, i, j)) return; l = levar(l, arruma.pego, j); const y = $(`.mv[data-s="${arruma.pego}"]`).getBoundingClientRect().top; porOrdem(l); render(); const r = $(`.mv[data-s="${arruma.pego}"]`), dy = y - r.getBoundingClientRect().top; mover(r, {translate: `0 ${dy}px`}, 220); if (!document.activeElement || document.activeElement === document.body) $('#g-' + arruma.pego).focus({preventScroll:true}); },
   fora(v) { if (extra(v)) wk(w => { w.mais = w.mais.filter(x => x !== v); delete w.ex?.[v]; }); else if (soDia()) wk(w => { w.fora ??= {}; w.fora[v] = true; }); else setMod(wkey(cur), m => { m.fora = {...m.fora, [v]: cur}; delete m.volta?.[v]; }); render(); },
   volta(v) { if (Store.day(cur).w?.fora?.[v]) wk(w => { delete w.fora[v]; }); if (mod(wkey(cur)).fora?.[v] <= cur) setMod(wkey(cur), m => { if (m.fora[v] === cur) delete m.fora[v]; else m.volta = {...m.volta, [v]: cur}; }); render(); },
   padrao() { if (Store.day(cur).w?.ordem) wk(w => { delete w.ordem; }); if (!soDia()) setMod(wkey(cur), m => { delete m.ordem; }); render(); },
@@ -681,7 +706,7 @@ const A = {
   verw(v) { const d = [...week(today()), ...week(add(today(), 7))].find(d => wkey(d) === v); if (d) cur = d; location.hash = 'hoje'; },
   async copiar(_, b) { const r = resumo(), n = (x, u, k) => x === null ? 'sem registro' : num(x,k)+u, P = pesos().pop(); const t = `Check-in ${fmt(r.D[0],{day:'numeric',month:'numeric'})} a ${fmt(r.D[6],{day:'numeric',month:'numeric'})}\nTreinos: ${r.tr} de ${meta4(r.D[6])}\nSono médio: ${n(r.sono,' h')}\nDor lombar média: ${n(r.dor,' de 10')}\nPassos por dia: ${n(r.passos,'',0)}\nCaminhada: ${num(r.km)} km\nPeso: ${P?num(P[1])+' kg':'sem registro'}\nAlongamento: ${r.D.filter(alongou).length} dias\nHábitos: ${r.hab} de ${HN.length*7}\n` + r.D.filter(d => Store.day(d).w?.nota).map(d => `${fmt(d,{weekday:'short'})}: ${Store.day(d).w.nota}`).join('\n'); try { await navigator.clipboard.writeText(t); b.textContent = 'Copiado'; } catch { b.textContent = 'Não foi possível copiar'; } }
 };
-const FREE = ['caminhar','semplano','ordem','abremed','segue','ampliar','dia','sem','abrir','info','fechar','irfim','ir','descanso','maisr','pular','grupo','verw','copiar','aviso','carr','tema','pesar','escolher','desistir','gpick','voltarf','editar','atualizar','alabre','algrupo','festaok'];
+const FREE = ['caminhar','semplano','ordem','abremed','segue','ampliar','varia','dia','sem','abrir','info','fechar','irfim','ir','descanso','maisr','pular','grupo','verw','copiar','aviso','carr','tema','pesar','escolher','desistir','gpick','voltarf','editar','atualizar','alabre','algrupo','festaok'];
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (!Store.ready && !FREE.includes(b.dataset.a)) return status('Carregando seus registros…'); A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('input', e => { if (e.target.id === 'busca') { busca = e.target.value; vLista(); return; } const k = e.target.dataset.i, x = e.target.value.trim(); if (!k) return;
   if (k === 'kg' || k === 'r') { slotEdit(ficha.slot, v => v.sets[+e.target.dataset.n][k] = x); if (k === 'kg') { const n = $('#kg' + (+e.target.dataset.n+1)); if (n) n.placeholder = x; } }
@@ -712,7 +737,7 @@ document.addEventListener('pointermove', e => { if (!leva || e.pointerId !== lev
     else if (p && dy < -p.offsetHeight/2) { const h = p.offsetHeight; r.after(p); mover(p, {translate: `0 ${-r.offsetHeight}px`}, 180); leva.y -= h; dy += h; } else break; }
   r.style.translate = `0 ${dy}px`; });
 const largar = e => { if (!leva || e.pointerId !== leva.id) return; const {row, on} = leva; leva = null; if (!on) return; soltou = Date.now(); row.classList.remove('leva'); row.style.translate = '';
-  if (e.type === 'pointerup') { arruma.pego = ''; porOrdem($$('.mv').map(x => x.dataset.s)); } wait = false; render(); };
+  if (e.type === 'pointerup') { arruma.pego = ''; const S = slots(cur), l = S.map(s => s[0]), sid = row.dataset.s, j = $$('.mv').findIndex(x => x.dataset.s === sid), i = l.indexOf(sid); if (j !== i && podeIr(S, i, j)) porOrdem(levar(l, sid, j)); } wait = false; render(); };
 document.addEventListener('pointerup', largar); document.addEventListener('pointercancel', largar);
 // Pílula para voltar ao treino em andamento, quando o botão principal não está à vista.
 // Topo fixo: fica parado enquanto o painel sobe por cima. Se não couber na tela, rola só até os botões aparecerem.

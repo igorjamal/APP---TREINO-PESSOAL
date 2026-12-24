@@ -22,7 +22,7 @@ martelo:{n:'Rosca martelo',g:'Bíceps',c:['Palmas viradas uma para a outra.','Co
 tripolia:{n:'Tríceps na polia com barra',g:'Tríceps',c:['Cotovelos colados ao corpo.','Estique até o fim e segure 1 segundo.','Volte até o antebraço passar da horizontal.']},
 tricorda:{n:'Tríceps na polia com corda',g:'Tríceps',c:['Cotovelos parados ao lado do corpo.','Abra a corda no fim do movimento.','Volte devagar, sem subir os ombros.']},
 puxtri:{n:'Puxada com triângulo',g:'Costas',c:['Pegada neutra, coxas travadas no apoio.','Leve o cotovelo para baixo e à frente do corpo.','Volte até sentir a lateral das costas alongar.'],b:'Uma leve inclinação basta. Não transforme a puxada em remada.'},
-puxsup:{n:'Puxada supinada',g:'Costas',c:['Palmas viradas para você, mãos na largura dos ombros.','Puxe até a parte alta do peito.','Cotovelos apontam para baixo o tempo todo.']},
+puxsup:{n:'Puxada supinada (invertida)',g:'Costas',c:['Palmas viradas para você, mãos na largura dos ombros.','Puxe até a parte alta do peito.','Cotovelos apontam para baixo o tempo todo.']},
 kelso:{n:'Kelso shrug com peito apoiado',g:'Costas',c:['Peito no banco inclinado, braços esticados.','Junte as escápulas sem dobrar o cotovelo.','Segure 1 segundo e deixe abrir de novo.'],b:'O movimento é curto e só da escápula. O banco segura o tronco.'},
 remmaq:{n:'Remada na máquina com apoio',g:'Costas',c:['Peito no apoio, assento na altura certa para a pegada.','Puxe com o cotovelo e junte as escápulas.','Volte até alongar, sem perder o apoio.']},
 inchal:{n:'Supino inclinado com halteres',g:'Peito',c:['Banco a cerca de 30°.','Desça até a altura da parte alta do peito.','Suba em linha reta, sem travar o cotovelo.'],b:'Costas inteiras no banco e pés no chão.'},
@@ -94,26 +94,78 @@ flexbola:{n:'Flexão de pernas na bola',g:'Posterior',r:[2,8,12,{livre:1,pausa:9
 coice:{n:'Coice na polia',g:'Glúteos',c:['Caneleira na polia baixa, mãos no apoio.','Leve a perna para trás sem girar o quadril.','Aperte 1 segundo e volte.'],b:'Pare antes de a lombar arquear.'},
 ponteuni:{n:'Ponte de glúteo unilateral',g:'Glúteos',r:[2,8,12,{livre:1,un:'por lado',pausa:60}],c:['Deitado, um pé no chão e o outro no ar.','Suba o quadril sem girar.','Desça devagar.']},
 coicechao:{n:'Coice no chão',g:'Glúteos',r:[2,10,15,{livre:1,un:'por lado',pausa:60}],c:['Apoio nas mãos e nos joelhos.','Suba uma perna dobrada, empurrando o teto.','Volte sem encostar o joelho.'],b:'A perna sobe só até a linha do tronco.'},
-panthal:{n:'Panturrilha em pé com halteres',g:'Panturrilha',c:['Halteres ao lado do corpo.','Suba na ponta dos pés e segure 1 segundo.','Desça devagar.']}
+panthal:{n:'Panturrilha em pé com halteres',g:'Panturrilha',c:['Halteres ao lado do corpo.','Suba na ponta dos pés e segure 1 segundo.','Desça devagar.']},
+// Variações de pegada e de máquina. Usam a foto do exercício mais parecido (p); a = outros nomes que a busca encontra.
+supmaqneu:{n:'Supino na máquina, pegada neutra',g:'Peito',p:'supmaq',k:1,c:['Segure nas alças verticais, palmas uma para a outra.','Desça com os cotovelos mais perto do corpo.','Empurre sem travar e volte em 2 a 3 segundos.']},
+supmaquni:{n:'Supino na máquina, um braço',g:'Peito',p:'supmaq',k:1,c:['Um braço por vez, a outra mão segura o banco.','Empurre sem deixar o tronco girar.','Faça as mesmas repetições dos dois lados.'],b:'Comece com menos da metade da carga usual.'},
+supsmith:{n:'Supino reto no Smith',g:'Peito',p:'incsmith',k:1,c:['Banco reto, barra na linha do meio do peito.','Desça com controle até perto do corpo.','Deixe as travas prontas antes de começar.'],b:'Costas inteiras no banco e pés no chão.'},
+incneu:{n:'Supino inclinado, pegada neutra',g:'Peito',p:'inchal',k:1,c:['Banco a cerca de 30°, palmas uma para a outra.','Desça com os cotovelos perto do corpo.','Suba sem travar o cotovelo.'],b:'Costas inteiras no banco.'},
+crumaquni:{n:'Crucifixo na máquina, um braço',g:'Peito',p:'crumaq',c:['Um braço por vez, costas no encosto.','Feche até a mão chegar ao meio do peito.','Abra devagar, sem girar o tronco.']},
+rembar:{n:'Remada sentada com barra',g:'Costas',p:'rembaixa',k:1,a:'puxada sentado com barra reta remada baixa',c:['Troque o triângulo pela barra e segure na largura dos ombros, palmas para baixo.','Puxe até o abdômen, com os cotovelos um pouco abertos.','Estique os braços sem arredondar as costas.'],b:'O tronco não balança. Se balançar, reduza a carga.'},
+rembaraberta:{n:'Remada sentada com barra, pegada aberta',g:'Costas',p:'rembaixa',k:1,a:'puxada sentado com barra remada baixa',c:['Segure a barra além da largura dos ombros.','Puxe até a parte alta do abdômen, abrindo os cotovelos.','Junte as escápulas por 1 segundo.'],b:'Tronco parado, joelhos levemente dobrados.'},
+rembarsup:{n:'Remada sentada com barra, pegada supinada',g:'Costas',p:'rembaixa',k:1,a:'puxada sentado invertida remada baixa',c:['Palmas para cima, mãos na largura dos ombros.','Puxe até o abdômen com os cotovelos perto do corpo.','Volte devagar até alongar.'],b:'Tronco parado, joelhos levemente dobrados.'},
+remcabuni:{n:'Remada sentada na polia, um braço',g:'Costas',p:'rembaixa',k:1,a:'puxada sentado unilateral remada baixa',c:['Use a alça simples, um braço por vez.','Puxe o cotovelo para trás, rente ao corpo.','Não deixe o tronco girar.'],b:'A outra mão apoiada na coxa ajuda a firmar.'},
+remmaqneu:{n:'Remada na máquina, pegada neutra',g:'Costas',p:'remmaq',k:1,c:['Peito no apoio, palmas uma para a outra.','Puxe com os cotovelos perto do corpo.','Volte até alongar, sem perder o apoio.']},
+remmaqaberta:{n:'Remada na máquina, pegada aberta',g:'Costas',p:'remmaq',k:1,c:['Peito no apoio, mãos nas alças de fora.','Puxe abrindo os cotovelos e junte as escápulas.','Volte devagar.']},
+kelsomaq:{n:'Kelso shrug na máquina',g:'Costas',p:'remmaq',c:['Peito no apoio da máquina de remada, braços esticados.','Junte as escápulas sem dobrar o cotovelo.','Segure 1 segundo e deixe abrir de novo.'],b:'O movimento é curto e só da escápula.'},
+puxfech:{n:'Puxada com barra, pegada fechada',g:'Costas',p:'puxada',k:1,c:['Mãos na largura dos ombros, palmas para a frente.','Baixe os ombros e puxe até a parte alta do peito.','Volte até quase esticar o braço.'],b:'Tronco quase vertical, sem jogar o corpo para trás.'},
+puxneu:{n:'Puxada com barra neutra',g:'Costas',p:'puxtri',k:1,c:['Barra com alças paralelas, palmas uma para a outra.','Leve os cotovelos para baixo, ao lado do corpo.','Volte até sentir a lateral das costas alongar.'],b:'Uma leve inclinação basta.'},
+puxmaq:{n:'Puxada na máquina articulada',g:'Costas',p:'remalta',k:1,c:['Coxas travadas no apoio, alças acima da cabeça.','Puxe os cotovelos para baixo.','Volte devagar até alongar.']},
+pullcorda:{n:'Pulldown com corda',g:'Costas',p:'pulldown',c:['Corda na altura do rosto, braços quase esticados.','Leve as mãos até as coxas, abrindo a corda no fim.','Volte sem dobrar os cotovelos.'],b:'Tronco parado, sem balançar.'},
+latsent:{n:'Elevação lateral sentado',g:'Ombros',p:'lateral',c:['Sentado, halteres ao lado do corpo.','Suba até a linha do ombro.','Desça em 2 a 3 segundos.'],b:'Sentado fica mais difícil roubar com o tronco.'},
+latpoluni:{n:'Elevação lateral na polia, um braço',g:'Ombros',p:'latpolia',c:['Em pé, de lado para a polia baixa.','Suba o braço até a linha do ombro.','Controle a volta.'],b:'Tronco em pé e parado. Segure em um apoio.'},
+frontalt:{n:'Elevação frontal alternada',g:'Ombros',p:'frontal',c:['Um braço por vez, palma para baixo ou neutra.','Suba até a linha dos olhos, não acima.','Desça devagar antes de trocar.'],b:'Tronco parado, abdômen firme.'},
+desneu:{n:'Desenvolvimento sentado, pegada neutra',g:'Ombros',p:'deshal',k:1,c:['Sentado com encosto, palmas uma para a outra.','Suba até quase esticar.','Desça em 2 a 3 segundos.'],b:'Sempre com encosto.'},
+scottuni:{n:'Rosca Scott na máquina, um braço',g:'Bíceps',p:'scottmaq',c:['Um braço por vez, axila encaixada no apoio.','Suba e aperte 1 segundo.','Desça até quase esticar.']},
+roscasent:{n:'Rosca alternada sentado',g:'Bíceps',p:'roscahal',c:['Sentado com encosto, um braço por vez.','Suba girando a palma para cima.','Desça devagar.'],b:'O encosto impede o tronco de balançar.'},
+roscainv:{n:'Rosca inversa na polia',g:'Bíceps',p:'roscapolia',c:['Polia baixa, palmas para baixo.','Suba sem mexer os cotovelos nem dobrar o punho.','Desça devagar. Use menos carga.']},
+mart45:{n:'Rosca martelo no banco a 45°',g:'Bíceps',p:'rosca45',c:['Costas no banco, palmas uma para a outra.','Suba sem levar o cotovelo à frente.','Desça até esticar quase todo.']},
+triv:{n:'Tríceps na polia com barra V',g:'Tríceps',p:'tripolia',c:['Cotovelos colados ao corpo.','Estique até o fim e segure 1 segundo.','Volte até o antebraço passar da horizontal.']},
+trisup:{n:'Tríceps na polia, pegada supinada',g:'Tríceps',p:'tripolia',a:'invertida inversa',c:['Palmas para cima, cotovelos colados ao corpo.','Estique sem dobrar o punho.','Volte devagar. Use menos carga.']},
+frabarra:{n:'Tríceps francês na polia com barra',g:'Tríceps',p:'frances',c:['Barra curta acima da cabeça, cotovelos para a frente.','Estique sem abrir os cotovelos.','Volte até sentir alongar atrás do braço.'],b:'Segure o abdômen. Se a lombar arquear, sente.'},
+legafast:{n:'Leg press com pés afastados',g:'Quadríceps',p:'leg',k:1,c:['Pés além da largura dos ombros, pontas um pouco para fora.','Desça com os joelhos na direção dos pés.','Empurre sem travar os joelhos.'],b:'O quadril não descola do banco.'},
+legalto:{n:'Leg press com pés altos',g:'Glúteos',p:'leg',k:1,c:['Pés na parte alta da plataforma, largura dos ombros.','Desça até onde o quadril continua colado no banco.','Empurre com o calcanhar.'],b:'Com os pés altos o quadril enrola mais fácil. Desça menos.'},
+pelmaq:{n:'Elevação pélvica na máquina',g:'Glúteos',p:'pelvica',k:1,c:['Costas no apoio, cinto ou almofada no quadril.','Suba até o tronco ficar paralelo ao chão.','Aperte o glúteo por 1 segundo.'],b:'Termine com o glúteo, sem arquear a lombar.'},
+mesauni:{n:'Mesa flexora, uma perna',g:'Posterior',p:'mesa',c:['Uma perna por vez, joelho logo fora do banco.','Puxe o apoio em direção ao glúteo.','Desça em 3 segundos.'],b:'O quadril não sobe do banco nem gira.'},
+flexsentuni:{n:'Cadeira flexora, uma perna',g:'Posterior',p:'flexsent',c:['Trave o apoio sobre as coxas.','Dobre um joelho por vez.','Volte devagar, até quase esticar.']},
+pantlegu:{n:'Panturrilha no leg press, uma perna',g:'Panturrilha',p:'pantleg',c:['Só a ponta de um pé na plataforma.','Joelho quase esticado, sem travar.','Movimento completo e devagar.']},
+pantsentu:{n:'Panturrilha sentada, uma perna',g:'Panturrilha',p:'pantsent',c:['Apoio logo acima do joelho.','Desça o calcanhar até alongar.','Suba e segure 1 segundo.']}
 };
+// Cuidado que vale para todo exercício do grupo.
+const BOA = {
+  'Peito':'Ombros longe das orelhas e punho reto. Solte o ar ao fazer força.','Costas':'Comece o movimento pelas escápulas, não pelas mãos. Solte o ar ao puxar.',
+  'Ombros':'Pescoço solto e ombros longe das orelhas. Prefira menos carga e mais controle.','Bíceps':'Punho reto e tronco parado. Quem se move é o antebraço.',
+  'Tríceps':'Punho reto e ombros parados. Solte o ar ao esticar.','Core':'Respire o tempo todo. Pare a série quando perder a posição.',
+  'Quadríceps':'Joelhos na direção dos pés e pé inteiro apoiado. Solte o ar ao fazer força.','Posterior':'Quadril parado e volta lenta. Solte o ar ao dobrar os joelhos.',
+  'Glúteos':'Quadril firme, sem arquear a lombar. Solte o ar ao fazer força.','Adutores':'Movimento sem tranco. Pare antes de sentir a virilha repuxar.','Panturrilha':'Sem quicar: pare um instante embaixo e em cima.'};
 const AVOID = [['xstiff','Stiff'],['xromano','Banco romano'],['xtbar','T-bar livre'],['xcurvada','Remada curvada com barra'],['xagacha','Agachamento livre pesado']];
 // Compostos entre os exercícios de sempre. 
 for (const id of ['supmaq','suphal','inchal','incsmith','incmaq','puxada','puxuni','puxtri','puxsup','rembaixa','helms','tbar','remuni','remmaq','leg','legbaixo','leguni','hack','smith','goblet','bulgaro','pelvica']) E[id].k = 1;
 // Core que cansa vai para o fim do treino; o leve abre, como ativação.
 for (const id of ['prancha','pranchaf','pallof','palloiso','calcanhar','absbola']) E[id].f = 1;
 const classe = id => E[id]?.g === 'Core' ? (E[id].f ? 3 : 0) : E[id]?.k ? 1 : 2; // 0 ativação, 1 composto, 2 isolado, 3 core forte
-const O = { // trocas de cada lugar
+// Blocos do treino: core leve, depois um bloco por parte do corpo, e core forte no fim.
+const parteDe = id => { const c = classe(id); return c === 0 || c === 3 ? c : E[id].g; };
+// Junta cada bloco sem intercalar. l = [{id, casa}], casa = exercício original do lugar: uma troca muda de bloco sem arrastar o bloco inteiro.
+// manual = ordem escolhida pela pessoa, respeitada dentro do bloco; sem ela, composto vem antes de isolado.
+function agrupar(l, manual) {
+  const pos = {};
+  l.forEach((x, i) => { const b = parteDe(x.id), dono = parteDe(x.casa) === b, p = b === 0 ? -1 : b === 3 ? 1e6 : dono ? i : i + 1e4, q = pos[b]; if (!q || (dono && !q.dono)) pos[b] = {p, dono, i}; });
+  const lugar = x => { const q = pos[parteDe(x.id)]; return manual && !q.dono && q.p < 1e6 && q.p >= 1e4 ? q.i : q.p; };
+  return l.map((x, i) => [x, i]).sort((a, b) => lugar(a[0]) - lugar(b[0]) || (manual ? 0 : classe(a[0].id) - classe(b[0].id)) || a[1] - b[1]).map(x => x[0]);
+}
+const O = { // variações de cada lugar
   core:['birddog','deadbug','prancha','pranchaf','pallof','palloiso','vacuo','calcanhar','absbola'],
-  peito:['supmaq','suphal','supneutro','suppolia','flexao','flexinc'], inclinado:['inchal','incsmith','incmaq','flexinc'], cruc:['crumaq','cruhal','crupolia','polbaixo','cruxinc'],
-  puxada:['puxada','puxuni','puxtri','puxsup','remalta','pulldown'], remada:['rembaixa','remiso','remmaq','helms','tbar','remuni'], upback:['kelso','remmaq','facepull','cruinv'],
-  ombro:['desmaq','deshal'], lateral:['lateral','latpolia'], frontal:['frontal','frontinc','facepull','cruinv'],
-  biceps:['scott','scottmaq','spider','martelo','martcorda','concentra'], biceps2:['rosca45','bayes','roscahal','roscapolia'], triceps:['tripolia','tricorda','trimaq','triuni','paramaq'], triceps2:['frances','franhal','trimaq'],
-  agacha:['leg','hack','smith','legjunto','agabanco'], agacha2:['hack','goblet','legbaixo','agabanco'], uni:['bulgaro','leguni','avanco','subida'],
-  posterior:['flexsent','mesa','flexpe','flexbola'], gluteo:['pelvica','ponte','ponteuni','coice'], abdutor:['abdutora','abdpe','coicechao'], adutor:['adutora','adupolia','sumo'],
-  extensora:['extensora','extuni'], pant:['pantpe','pantsent','pantleg','panthal']};
+  peito:['supmaq','supmaqneu','supmaquni','suphal','supneutro','supsmith','suppolia','flexao','flexinc'], inclinado:['inchal','incneu','incsmith','incmaq','flexinc'], cruc:['crumaq','crumaquni','cruhal','crupolia','polbaixo','cruxinc'],
+  puxada:['puxada','puxfech','puxneu','puxtri','puxsup','puxuni','puxmaq','remalta','pulldown','pullcorda'], remada:['rembaixa','rembar','rembaraberta','rembarsup','remcabuni','remiso','remmaq','remmaqneu','remmaqaberta','helms','tbar','remuni'], upback:['kelso','kelsomaq','puxsup','remmaq','remmaqaberta','rembaraberta','facepull','cruinv'],
+  ombro:['desmaq','deshal','desneu'], lateral:['lateral','latsent','latpolia','latpoluni'], frontal:['frontal','frontalt','frontinc','facepull','cruinv'],
+  biceps:['scott','scottmaq','scottuni','spider','martelo','martcorda','concentra'], biceps2:['rosca45','mart45','bayes','roscahal','roscasent','roscapolia','roscainv'], triceps:['tripolia','triv','trisup','tricorda','trimaq','triuni','paramaq'], triceps2:['frances','frabarra','franhal','trimaq'],
+  agacha:['leg','legafast','hack','smith','legjunto','agabanco'], agacha2:['hack','goblet','legbaixo','agabanco'], uni:['bulgaro','leguni','avanco','subida'],
+  posterior:['flexsent','flexsentuni','mesa','mesauni','flexpe','flexbola'], gluteo:['pelvica','pelmaq','legalto','ponte','ponteuni','coice'], abdutor:['abdutora','abdpe','coicechao'], adutor:['adutora','adupolia','sumo'],
+  extensora:['extensora','extuni'], pant:['pantpe','pantsent','pantsentu','pantleg','pantlegu','panthal']};
 const op = (g, id) => [id, ...O[g].filter(x => x !== id)];
 const nucleo = (sid, id) => [sid, ...E[id].r.slice(0, 3), op('core', id), {...E[id].r[3], curto:1}];
-// A ordem de cada treino sai da classe do exercício: core leve, compostos, isolados e core forte.
+// A ordem de cada treino sai de agrupar(): os blocos seguem a ordem em que aparecem aqui.
 const W = {
 u1:{n:'Upper 1',t:'Peito, costas e braços',s:[
  ['peito',2,5,9,op('peito','supmaq'),{curto:1,pausa:120}],
@@ -197,7 +249,7 @@ p3:{n:'Pernas',t:'Leg press, glúteos e core',h:'l1',s:[
  ['adutor',2,12,15,O.adutor,{pausa:60}],
  ['pant',2,12,15,O.pant,{pausa:60}]]}
 };
-for (const t of Object.values(W)) t.s = t.s.map((s, i) => [s, i]).sort((a, b) => classe(a[0][4][0]) - classe(b[0][4][0]) || a[1] - b[1]).map(x => x[0]);
+for (const t of Object.values(W)) t.s = agrupar(t.s.map(s => ({s, id: s[4][0], casa: s[4][0]}))).map(x => x.s);
 // Modelos de semana: dia da semana (0 = domingo) → treino.
 const MODELOS = {
   ul4:{n:'Upper/Lower',v:4,h:'u1',a:{1:'u1',2:'l1',4:'u2',5:'l2'}},

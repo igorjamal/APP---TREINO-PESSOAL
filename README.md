@@ -3,6 +3,7 @@
 App estático (HTML, CSS e JS puros, sem build). Abra `index.html` com um servidor local: `npx serve .`
 
 - `data.js`: exercícios (`E`), treinos (`W`), modelos de semana (`MODELOS`) e lista de evitar. Mude o plano aqui.
+  Em `E`, `p` usa a foto de outro exercício (a ficha avisa) e `a` são outros nomes para a busca. `O` são as variações de cada lugar e `BOA`, a boa prática de cada grupo.
 - `along.js`: alongamentos (`AL`), rotinas (`ROT`) e as ilustrações, desenhadas em SVG a partir de poses (`Boneco`). Alongamento novo precisa de uma pose.
 - `store.js`: persistência. No claude.ai usa `claude.use('db')`; fora dele, `localStorage`. Para virar app próprio, troque só este arquivo.
 - `copia.js`: cópia de segurança (gera o arquivo e valida o que é restaurado). Campo novo no documento do dia? Inclua-o também aqui, senão ele se perde ao restaurar.
@@ -20,7 +21,7 @@ App estático (HTML, CSS e JS puros, sem build). Abra `index.html` com um servid
 
 `al` guarda cada alongamento do dia: `r` rotina ou movimento, `n` exercícios, `q` séries (cada lado conta uma) e `s` segundos. Em `cfg`, `along` são os tempos ajustados (`{id: s}`) e `metaSeq` é a meta de dias seguidos (3, 7, 14 ou 30).
 
-A ordem padrão do treino vem da classe do exercício: core leve, compostos, isolados e core forte (`f:1` em `data.js`).
+O treino é sempre agrupado por parte do corpo (`agrupar` em `data.js`): core leve abre, depois um bloco por grupo muscular, com compostos antes de isolados, e core forte (`f:1`) fecha. A ordem escolhida em Editar vale dentro do bloco e entre blocos, mas nunca os mistura.
 
 `ordem` é um texto com os lugares separados por vírgula (texto e não lista, porque a sincronização junta listas sem guardar a posição). No dia, vale só para ele; as mudanças permanentes ficam em `cfg.treinos` (`{treino: {ordem, fora:{slot:data}, volta:{slot:data}, mais:{m1:{id, desde}}}}`) e não alteram dias anteriores. `cfg.modelos` (`{data: modelo}`) diz qual modelo de semana vale a partir de cada data.
 
