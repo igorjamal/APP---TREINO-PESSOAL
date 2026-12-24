@@ -606,7 +606,7 @@ const V = {hoje:vHoje, alongar:vAlongar, rotina:vRotina, progresso:vProg, plano:
 let visto = {};
 function render() { registrar(); const f = document.activeElement?.id, v = $('#v-' + tab), antes = visto.tab === tab && foto(v); V[tab]();
   if (antes && visto.cur !== cur) surgir(blocos(v).filter(e => !e.matches('.top,.week,.periodo')), `${cur > visto.cur ? 12 : -12}px 0`, 260, 30); else if (antes) comparar(v, antes);
-  visto = {tab, cur};
+  firmar(); visto = {tab, cur};
   if (ficha?.slot && $('#ficha').open) { if (slots(cur).some(s => s[0] === ficha.slot)) vSets(); else $('#ficha').close(); } if (f) document.getElementById(f)?.focus({preventScroll:true}); }
 let rota = '';
 function route() { copia = recado = editar = arruma = null; alAberto = ''; const [h, ...r] = location.hash.slice(1).split('/'), era = rota; tab = V[h] ? h : 'hoje'; sub = r; rota = [tab, ...r].join('/'); $$('.view').forEach(v => v.hidden = v.id !== 'v-'+tab); $$('nav a').forEach(a => a.hash === '#'+tab ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current')); render(); scrollTo(0,0); pintarBarra(); pintarSegue(); if (era !== rota) entrar(); }
@@ -715,7 +715,11 @@ const largar = e => { if (!leva || e.pointerId !== leva.id) return; const {row, 
   if (e.type === 'pointerup') { arruma.pego = ''; porOrdem($$('.mv').map(x => x.dataset.s)); } wait = false; render(); };
 document.addEventListener('pointerup', largar); document.addEventListener('pointercancel', largar);
 // Pílula para voltar ao treino em andamento, quando o botão principal não está à vista.
-function pintarSegue() { const el = $('#segue'), w = Store.day(today()).w, on = !!(w?.ini && !w.fim && !w.done && !w.depois && Date.now() - w.ini < 144e5) && resetAt <= Date.now() && !$('#ficha').open && $('#nova').hidden && (tab !== 'hoje' || cur !== today() || !($('#v-hoje .acts')?.getBoundingClientRect().bottom > 0));
+// Topo fixo: fica parado enquanto o painel sobe por cima. Se não couber na tela, rola só até os botões aparecerem.
+function firmar() { const p = $(`#v-${tab} .palco`); if (p) p.style.setProperty('--fixo', Math.min(0, innerHeight + 28 - p.offsetHeight) + 'px'); }
+addEventListener('resize', firmar);
+const acoesVisiveis = () => { const a = $('#v-hoje .acts')?.getBoundingClientRect(), f = $('#v-hoje .folha')?.getBoundingClientRect(); return !!a && a.bottom > 0 && (!f || f.left > a.left || f.top > a.top + 24); };
+function pintarSegue() { const el = $('#segue'), w = Store.day(today()).w, on = !!(w?.ini && !w.fim && !w.done && !w.depois && Date.now() - w.ini < 144e5) && resetAt <= Date.now() && !$('#ficha').open && $('#nova').hidden && (tab !== 'hoje' || cur !== today() || !acoesVisiveis());
   if (!on) return el.hidden || esconder(el);
   const s = slots(today()).find(s => nOk(s, today()) < s[1]), id = s && exOf(s, today()), ch = id || 'fim';
   if (el.dataset.k !== ch) { el.dataset.k = ch; el.innerHTML = `${id ? `<img src="${pic(id,2)}" alt="">` : FOGO}<span><small>${id ? 'Continuar' : 'Tudo feito'}</small><b>${id ? E[id].n : 'Fechar treino'}</b></span><time></time>`; }
@@ -731,7 +735,7 @@ setInterval(() => { if (today() !== hoje && !ficha && !typing()) { const era = c
   const fr = $('#frase-' + tab); if (fr) { const x = frase(); if (fr.textContent !== x) fr.textContent = x; }
   const r = $('#relogio'), t = clock(Store.day(cur).w); if (r && t) r.textContent = t; pintarSegue(); }, 1000);
 document.addEventListener('scroll', e => { if (e.target.classList?.contains('carr')) setas(e.target); }, true);
-const rz = new ResizeObserver(() => { draw(); if (sub[0] === 'praticas') $$('.carr').forEach(setas); }); rz.observe($('main'));
+const rz = new ResizeObserver(() => { draw(); firmar(); if (sub[0] === 'praticas') $$('.carr').forEach(setas); }); rz.observe($('main'));
 document.addEventListener('touchstart', () => {}, {passive: true}); // no iPhone, :active só responde ao toque com isto
 pintarBarra(); addEventListener('hashchange', route); route();
 /* ---------- versão do app ---------- */
